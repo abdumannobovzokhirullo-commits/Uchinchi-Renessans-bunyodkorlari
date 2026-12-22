@@ -73,10 +73,9 @@
       g.addColorStop(0.5, 'rgba(236,248,255,0.82)');
       g.addColorStop(1, 'rgba(224,242,254,0)');
     } else {
-      g.addColorStop(0, 'rgba(255,255,255,0.98)');
-      g.addColorStop(0.5, 'rgba(130,196,238,0.78)');
-      g.addColorStop(0.85, 'rgba(20,140,180,0.22)');
-      g.addColorStop(1, 'rgba(20,140,180,0)');
+      g.addColorStop(0, 'rgba(255,255,255,0.96)');
+      g.addColorStop(0.55, 'rgba(176,166,148,0.68)');
+      g.addColorStop(1, 'rgba(176,166,148,0)');
     }
     c.fillStyle = g;
     c.beginPath();
@@ -196,27 +195,9 @@
   }
 
   // =========================================================================
-  // 4. LIGHTWEIGHT FESTIVE FAIRY LIGHTS (Pure CSS dots, zero layout thrash)
+  // 4. EDITORIAL NO-OP HOOK (Fairy lights removed for authentic print aesthetic)
   // =========================================================================
-  function initFairyLights() {
-    const header = document.getElementById('mainHeader');
-    if (!header || header.querySelector('.fairy-lights')) return;
-
-    const wrap = document.createElement('div');
-    wrap.className = 'fairy-lights';
-    wrap.setAttribute('aria-hidden', 'true');
-    const colors = ['#FBBF24', '#34D399', '#F8FAFC', '#FDE68A', '#6EE7B7'];
-    const count = window.innerWidth < 640 ? 14 : 26;
-    let html = '';
-    for (let i = 0; i < count; i++) {
-      const left = ((i + 0.5) / count) * 100;
-      const c = colors[i % colors.length];
-      const delay = ((i * 0.35) % 2.2).toFixed(2);
-      html += `<span class="fairy-bulb" style="left:${left.toFixed(1)}%;--c:${c};--d:-${delay}s"></span>`;
-    }
-    wrap.innerHTML = html;
-    header.appendChild(wrap);
-  }
+  function initFairyLights() {}
 
   // =========================================================================
   // 5. LIGHTWEIGHT SCROLL PROGRESS BAR
