@@ -1,0 +1,801 @@
+/* ==========================================================================
+   O'zbekiston Bunyodkor Yoshlari Ensiklopediyasi - Unified App Engine v3
+   ========================================================================== */
+
+(function () {
+  const STORAGE_KEY_MEMBERS = 'bunyodkorlar_members';
+  const STORAGE_KEY_APPS = 'bunyodkorlar_applications';
+  const DATA_VERSION_KEY = 'bunyodkorlar_data_ver';
+  const CURRENT_DATA_VER = 'v4-clean-empty';
+  const FALLBACK_IMG = 'images/renessans-logo.png';
+
+  const CATEGORIES = [
+    { key: 'all', label: 'Barchasi' },
+    { key: "Ta'lim", label: "Ta'lim" },
+    { key: 'IT', label: 'IT va Startap' },
+    { key: 'Sport', label: 'Sport' },
+    { key: 'Valantyorlik', label: 'Volontyorlik' },
+    { key: 'Siyosat', label: 'Siyosat' },
+    { key: 'OAV', label: 'OAV va Media' },
+    { key: 'Tibbiyot', label: 'Tibbiyot' },
+    { key: 'Huquq', label: 'Huquq' },
+    { key: "San'at", label: "San'at" },
+    { key: 'Tashkilot', label: 'Tashkilot' },
+    { key: 'Harbiy', label: 'Harbiy' }
+  ];
+
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  // Strict input sanitizer: neutralizes HTML/SQL/script control payloads & enforces safe max length
+  function sanitizeText(str, maxLen = 500) {
+    if (str === null || str === undefined) return '';
+    let s = String(str)
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+      .replace(/<[^>]*>/g, '')
+      .replace(/javascript\s*:/gi, '')
+      .trim();
+    if (maxLen && s.length > maxLen) s = s.slice(0, maxLen);
+    return s;
+  }
+
+  function sanitizeUrl(url, fallback = FALLBACK_IMG) {
+    const clean = sanitizeText(url, 400);
+    if (!clean) return fallback;
+    if (/^(https?:\/\/|images\/)/i.test(clean) && !/["'<>`]/.test(clean)) {
+      return clean;
+    }
+    return fallback;
+  }
+
+  function showToast(message) {
+    let el = document.getElementById('appToast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'appToast';
+      el.className = 'toast';
+      document.body.appendChild(el);
+    }
+    el.textContent = message;
+    el.classList.add('show');
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => el.classList.remove('show'), 3200);
+  }
+
+  function copyToClipboard(text, successMsg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => showToast(successMsg || 'Nusxalandi!'));
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      showToast(successMsg || 'Nusxalandi!');
+    }
+  }
+
+  // =========================================================================
+  // DATA STORAGE
+  // =========================================================================
+  function getStoredBunyodkorlar() {
+    const savedVer = localStorage.getItem(DATA_VERSION_KEY);
+    if (savedVer !== CURRENT_DATA_VER) {
+      try {
+        localStorage.setItem(STORAGE_KEY_MEMBERS, JSON.stringify([]));
+        localStorage.setItem(STORAGE_KEY_APPS, JSON.stringify([]));
+        localStorage.setItem(DATA_VERSION_KEY, CURRENT_DATA_VER);
+      } catch (_) {}
+      return [];
+    }
+
+    const raw = localStorage.getItem(STORAGE_KEY_MEMBERS);
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveBunyodkor(newMember) {
+    const members = getStoredBunyodkorlar();
+    const safeBio = Array.isArray(newMember.bio)
+      ? newMember.bio.slice(0, 20).map(b => b.h ? { h: sanitizeText(b.h, 160) } : { p: sanitizeText(b.p, 1500) })
+      : [{ p: sanitizeText(newMember.bio, 1500) || "«Uchinchi Renessans bunyodkorlari» ensiklopediyasi a'zosi." }];
+    const enriched = {
+      num: members.length + 1,
+      id: 'bun-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+      name: sanitizeText(newMember.name, 120) || "Noma'lum",
+      soha: sanitizeText(newMember.soha, 60) || "Ta'lim",
+      region: sanitizeText(newMember.region, 60) || "O‘zbekiston",
+      shior: sanitizeText(newMember.shior, 260),
+      quote: sanitizeText(newMember.quote, 260),
+      image: sanitizeUrl(newMember.image, FALLBACK_IMG),
+      facts: Array.isArray(newMember.facts)
+        ? newMember.facts.slice(0, 12).map(([k, v]) => [sanitizeText(k, 60), sanitizeText(v, 180)])
+        : [],
+      bio: safeBio,
+      date: sanitizeText(newMember.date, 30) || new Date().toLocaleDateString('ru-RU')
+    };
+    members.unshift(enriched);
+    localStorage.setItem(STORAGE_KEY_MEMBERS, JSON.stringify(members));
+    return enriched;
+  }
+
+  function deleteBunyodkor(id) {
+    const members = getStoredBunyodkorlar().filter(m => m.id !== id);
+    localStorage.setItem(STORAGE_KEY_MEMBERS, JSON.stringify(members));
+  }
+
+  function getStoredApplications() {
+    if (localStorage.getItem(DATA_VERSION_KEY) !== CURRENT_DATA_VER) {
+      getStoredBunyodkorlar();
+    }
+    const raw = localStorage.getItem(STORAGE_KEY_APPS);
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveApplication(appData) {
+    const apps = getStoredApplications();
+    const safeApp = {
+      id: 'app-' + Date.now(),
+      name: sanitizeText(appData.name, 120),
+      phone: sanitizeText(appData.phone, 40),
+      telegram: sanitizeText(appData.telegram, 80),
+      gender: sanitizeText(appData.gender, 20),
+      age: sanitizeText(appData.age, 20),
+      promo: sanitizeText(appData.promo, 40).toUpperCase(),
+      status: 'kutilmoqda',
+      date: sanitizeText(appData.date, 30) || new Date().toLocaleDateString('ru-RU')
+    };
+    apps.unshift(safeApp);
+    localStorage.setItem(STORAGE_KEY_APPS, JSON.stringify(apps));
+    return safeApp;
+  }
+
+  function updateApplicationStatus(appId, status) {
+    const apps = getStoredApplications();
+    const found = apps.find(a => a.id === appId);
+    if (found) {
+      found.status = status;
+      localStorage.setItem(STORAGE_KEY_APPS, JSON.stringify(apps));
+    }
+  }
+
+  function approveAndPublishApplication(appId) {
+    const apps = getStoredApplications();
+    const app = apps.find(a => a.id === appId);
+    if (!app) return false;
+
+    const soha = prompt(`${app.name} uchun soha / yo'nalishni kiriting:`, "Ta'lim");
+    if (!soha) return false;
+    const shior = prompt(`${app.name} uchun tavsif / shiorni kiriting:`, "O'zbekiston Bunyodkor yoshlari ensiklopediyasi a'zosi.");
+    if (!shior) return false;
+
+    saveBunyodkor({
+      id: 'bun-' + Date.now(),
+      name: app.name,
+      soha,
+      region: "O‘zbekiston",
+      shior,
+      quote: shior,
+      image: FALLBACK_IMG,
+      facts: [
+        ["Telegram", app.telegram || "—"],
+        ["Telefon", app.phone || "—"],
+        ["Yosh guruhi", app.age || "—"],
+        ["Jinsi", app.gender || "—"]
+      ],
+      bio: [{ p: `${app.name} — O‘zbekiston Bunyodkor Yoshlari Ensiklopediyasi a'zosi. Telegram: ${app.telegram || '—'} | Yosh guruhi: ${app.age || '—'}.` }],
+      date: new Date().toLocaleDateString('ru-RU')
+    });
+    updateApplicationStatus(appId, 'tasdiqlandi');
+    showToast(`${app.name} tasdiqlandi va ensiklopediyada e'lon qilindi!`);
+    return true;
+  }
+
+  // =========================================================================
+  // SHARED HEADER, MOBILE DRAWER, FOOTER
+  // =========================================================================
+  function getCurrentPage() {
+    return (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
+  }
+
+  function renderSharedChrome() {
+    const current = getCurrentPage();
+    const navItems = [
+      { href: 'index.html', label: 'Bosh sahifa' },
+      { href: 'biz_haqimizda.html', label: 'Biz haqimizda' },
+      { href: 'bunyodkorlar_sahifasi.html', label: 'Yoshlarimiz' },
+      { href: 'iqtiboslar_sahifasi.html', label: 'Iqtiboslar' },
+      { href: 'page133818413.html', label: 'Jurnal' },
+      { href: 'page132773663.html', label: 'Tavsiyalar' }
+    ];
+
+    const headerMount = document.getElementById('siteHeaderMount');
+    if (headerMount) {
+      headerMount.innerHTML = `
+        <div class="top-banner">
+          <span class="top-banner-pill">bunyodkorlar.uz</span>
+          <span>«Uchinchi Renessans bunyodkorlari» ensiklopediyasi — Online Jurnal 1-soni chiqdi!</span>
+          <a href="page133818413.html">Jurnalni o‘qish &rarr;</a>
+        </div>
+        <header class="site-header" id="mainHeader">
+          <div class="container header-inner">
+            <a href="index.html" class="brand-lockup">
+              <div class="brand-mark"><img src="images/renessans-logo.png" alt="Uchinchi Renessans bunyodkorlari"></div>
+              <div>
+                <span class="brand-name">UCHINCHI RENESSANS</span>
+                <span class="brand-tag">Bunyodkorlari ensiklopediyasi</span>
+              </div>
+            </a>
+
+            <nav aria-label="Asosiy navigatsiya">
+              <ul class="nav-links">
+                ${navItems.map(item => `
+                  <li><a href="${item.href}" class="${current === item.href.toLowerCase() ? 'active' : ''}">${item.label}</a></li>
+                `).join('')}
+              </ul>
+            </nav>
+
+            <div class="header-actions">
+              <button class="ctrl-pill-btn" type="button" data-theme-toggle aria-pressed="false" onclick="window.UzbEffects && window.UzbEffects.toggleTheme()" title="Qora rejimga o‘tish">
+                <span class="theme-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></span>
+                <span class="theme-lbl">Qora</span>
+              </button>
+              <a href="ariza-qoldrish.html" class="btn btn-primary btn-sm">Ariza qoldirish</a>
+              <button class="burger-btn" type="button" onclick="BunyodkorApp.toggleDrawer(true)" aria-label="Menyu">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <div class="mobile-drawer" id="mobileDrawer">
+          <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:18px;border-bottom:1px solid var(--border);">
+            <a href="index.html" class="brand-lockup">
+              <div class="brand-mark"><img src="images/renessans-logo.png" alt="Logo"></div>
+              <div>
+                <span class="brand-name">UCHINCHI RENESSANS</span>
+                <span class="brand-tag">bunyodkorlar.uz</span>
+              </div>
+            </a>
+            <button class="burger-btn" style="display:inline-flex" type="button" onclick="BunyodkorApp.toggleDrawer(false)">&times;</button>
+          </div>
+          <div class="mobile-drawer-links">
+            ${navItems.map(item => `
+              <a href="${item.href}" class="${current === item.href.toLowerCase() ? 'active' : ''}">${item.label} <span>&rarr;</span></a>
+            `).join('')}
+            <a href="ariza-qoldrish.html" style="color:var(--blue-500);">Ariza qoldirish <span>&rarr;</span></a>
+            <a href="page134230603.html">Ommaviy oferta <span>&rarr;</span></a>
+          </div>
+          <div style="margin-top:auto;padding-top:20px;border-top:1px solid var(--border);display:flex;gap:10px;">
+            <button class="ctrl-pill-btn" style="flex:1;justify-content:center;padding:12px;" type="button" data-theme-toggle onclick="window.UzbEffects && window.UzbEffects.toggleTheme()">
+              <span class="theme-ico"></span>
+              <span class="theme-lbl">Qora</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    const footerMount = document.getElementById('siteFooterMount');
+    if (footerMount) {
+      footerMount.innerHTML = `
+        <footer class="site-footer">
+          <div class="container">
+            <div class="footer-grid">
+              <div>
+                <a href="index.html" class="brand-lockup">
+                  <div class="brand-mark"><img src="images/renessans-logo.png" alt="Logo"></div>
+                  <div>
+                    <span class="brand-name" style="color:#fff;">UCHINCHI RENESSANS</span>
+                    <span class="brand-tag" style="color:var(--sky-400);">bunyodkorlar.uz</span>
+                  </div>
+                </a>
+                <p class="footer-desc">
+                  «Uchinchi Renessans bunyodkorlari» — O‘zbekistonning iqtidorli, izlanuvchan va faol yoshlarining hayoti, ta’limi, loyihalari hamda yutuqlarini yoritib boruvchi onlayn ensiklopediya.
+                </p>
+                <div class="social-row">
+                  <a href="https://t.me/bunyodkor_cv" target="_blank" rel="noopener" class="social-btn">Telegram</a>
+                  <a href="https://www.instagram.com/bunyodkor_cv" target="_blank" rel="noopener" class="social-btn">Instagram</a>
+                  <a href="admin.html" class="social-btn">Admin Panel</a>
+                </div>
+              </div>
+
+              <div>
+                <div class="footer-col-title">Tezkor sahifalar</div>
+                <ul class="footer-links">
+                  <li><a href="index.html">Bosh sahifa</a></li>
+                  <li><a href="biz_haqimizda.html">Biz haqimizda</a></li>
+                  <li><a href="bunyodkorlar_sahifasi.html">Yoshlarimiz</a></li>
+                  <li><a href="iqtiboslar_sahifasi.html">Yoshlarimiz iqtiboslari</a></li>
+                  <li><a href="page133818413.html">Online Jurnal (1-son)</a></li>
+                </ul>
+              </div>
+
+              <div>
+                <div class="footer-col-title">Hujjatlar va Ariza</div>
+                <ul class="footer-links">
+                  <li><a href="ariza-qoldrish.html">Ariza qoldirish</a></li>
+                  <li><a href="page134230603.html">Ommaviy oferta</a></li>
+                  <li><a href="page154959573.html">Firibgarlardan ogohlik</a></li>
+                  <li><a href="page132773663.html">Foydali tavsiyalar</a></li>
+                </ul>
+              </div>
+
+              <div>
+                <div class="footer-col-title">Yangiliklarga a'zo bo‘ling</div>
+                <p style="font-size:13.5px;color:#94A3B8;line-height:1.6;">
+                  Eng so‘nggi yangiliklar va muvaffaqiyat hikoyalaridan xabardor bo‘ling.
+                </p>
+                <form class="footer-newsletter-form" onsubmit="event.preventDefault(); BunyodkorApp.subscribeNewsletter(this);">
+                  <input type="text" maxlength="100" placeholder="Email yoki @telegram" required>
+                  <button type="submit" class="btn btn-primary btn-sm">A'zo bo‘lish</button>
+                </form>
+              </div>
+            </div>
+
+            <div class="footer-bottom">
+              <div>&copy; 2026 <strong>«Uchinchi Renessans bunyodkorlari» ensiklopediyasi</strong> (bunyodkorlar.uz). Barcha huquqlar himoyalangan.</div>
+              <a href="#top" style="color:var(--sky-400);font-weight:700;">Yuqoriga qaytish &uarr;</a>
+            </div>
+          </div>
+        </footer>
+      `;
+    }
+
+    window.addEventListener('scroll', () => {
+      const h = document.getElementById('mainHeader');
+      if (h) h.classList.toggle('scrolled', window.scrollY > 20);
+    });
+
+    document.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        openSpotlight();
+      } else if (e.key === 'Escape') {
+        closeSpotlight();
+        closeMemberModal();
+        toggleDrawer(false);
+      }
+    });
+  }
+
+  function toggleDrawer(open) {
+    const d = document.getElementById('mobileDrawer');
+    if (d) d.classList.toggle('open', open);
+  }
+
+  function subscribeNewsletter(form) {
+    form.reset();
+    showToast("Rahmat! Yangiliklarimizga muvaffaqiyatli a'zo bo‘ldingiz.");
+  }
+
+  // =========================================================================
+  // GLOBAL SPOTLIGHT SEARCH (CTRL+K)
+  // =========================================================================
+  function openSpotlight(initialQuery) {
+    let modal = document.getElementById('spotlightModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'spotlightModal';
+      modal.className = 'modal-backdrop';
+      modal.addEventListener('click', e => { if (e.target === modal) closeSpotlight(); });
+      modal.innerHTML = `
+        <div class="spotlight-box">
+          <div class="spotlight-input-wrap">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="spotlightInput" type="text" placeholder="Ism, soha, universitet yoki viloyat bo‘yicha qidiring (187+ bunyodkor)...">
+            <button type="button" onclick="BunyodkorApp.closeSpotlight()" style="background:none;border:none;color:var(--text-muted);font-size:22px;cursor:pointer;">&times;</button>
+          </div>
+          <div class="spotlight-results" id="spotlightResults"></div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+      document.getElementById('spotlightInput').addEventListener('input', e => renderSpotlightResults(e.target.value));
+    }
+    modal.classList.add('open');
+    const inp = document.getElementById('spotlightInput');
+    inp.value = initialQuery || '';
+    renderSpotlightResults(inp.value);
+    setTimeout(() => inp.focus(), 50);
+  }
+
+  function closeSpotlight() {
+    const modal = document.getElementById('spotlightModal');
+    if (modal) modal.classList.remove('open');
+  }
+
+  function renderSpotlightResults(query) {
+    const box = document.getElementById('spotlightResults');
+    if (!box) return;
+    const members = getStoredBunyodkorlar();
+    const q = (query || '').trim().toLowerCase();
+    const list = q
+      ? members.filter(m =>
+          (m.name || '').toLowerCase().includes(q) ||
+          (m.soha || '').toLowerCase().includes(q) ||
+          (m.region || '').toLowerCase().includes(q) ||
+          (m.shior || '').toLowerCase().includes(q)
+        ).slice(0, 14)
+      : members.slice(0, 8);
+
+    if (!list.length) {
+      box.innerHTML = `<div style="padding:28px;text-align:center;color:var(--text-muted);">Hech narsa topilmadi. Boshqa so‘z bilan urinib ko‘ring.</div>`;
+      return;
+    }
+
+    box.innerHTML = list.map(m => `
+      <div class="spotlight-item" onclick="BunyodkorApp.closeSpotlight(); BunyodkorApp.openMemberModal('${escapeHtml(m.id)}')">
+        <img src="${escapeHtml(m.image || FALLBACK_IMG)}" alt="${escapeHtml(m.name)}" onerror="this.src='${FALLBACK_IMG}'">
+        <div style="flex:1;min-width:0;">
+          <div class="spotlight-item-name">${escapeHtml(m.name)}</div>
+          <div class="spotlight-item-sub">${escapeHtml(m.soha)} • ${escapeHtml(m.region || "O‘zbekiston")} — ${escapeHtml(m.shior)}</div>
+        </div>
+        <span style="color:var(--blue-600);font-weight:700;">&rarr;</span>
+      </div>
+    `).join('');
+  }
+
+  // =========================================================================
+  // SPLIT-SCREEN BIOGRAPHY MODAL
+  // =========================================================================
+  function openMemberModal(id) {
+    const members = getStoredBunyodkorlar();
+    const m = members.find(x => x.id === id);
+    if (!m) return;
+
+    let modal = document.getElementById('memberProfileModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'memberProfileModal';
+      modal.className = 'modal-backdrop';
+      modal.addEventListener('click', e => { if (e.target === modal) closeMemberModal(); });
+      document.body.appendChild(modal);
+    }
+
+    const numStr = String(m.num || 1).padStart(3, '0');
+    const factsHtml = (m.facts && m.facts.length > 0)
+      ? m.facts.map(([k, v]) => `
+          <div class="fact-row">
+            <span class="fact-key">${escapeHtml(k)}</span>
+            <span class="fact-val">${escapeHtml(v)}</span>
+          </div>
+        `).join('')
+      : `<div class="fact-row"><span class="fact-key">Yo‘nalishi</span><span class="fact-val">${escapeHtml(m.soha)}</span></div>
+         <div class="fact-row"><span class="fact-key">Sana</span><span class="fact-val">${escapeHtml(m.date || '2026')}</span></div>`;
+
+    const bioBlocks = Array.isArray(m.bio)
+      ? m.bio.map(b => b.h ? `<h4>${escapeHtml(b.h)}</h4>` : `<p>${escapeHtml(b.p)}</p>`).join('')
+      : `<p>${escapeHtml(m.bio || m.shior)}</p>`;
+
+    const profileUrl = `${window.location.origin}${window.location.pathname.replace(/[^/]*$/, '')}bunyodkorlar_sahifasi.html#member-${m.id}`;
+
+    modal.innerHTML = `
+      <div class="profile-modal" role="dialog" aria-modal="true" aria-label="${escapeHtml(m.name)}">
+        <button class="modal-close-btn" type="button" onclick="BunyodkorApp.closeMemberModal()" aria-label="Yopish">&times;</button>
+        <aside class="modal-sidebar">
+          <div class="modal-portrait">
+            <img src="${escapeHtml(m.image || FALLBACK_IMG)}" alt="${escapeHtml(m.name)}" onerror="this.src='${FALLBACK_IMG}'">
+            <div class="modal-badges">
+              <span class="card-num-badge" style="position:static;">№ ${numStr}</span>
+              <span class="card-soha-badge" style="position:static;">${escapeHtml(m.soha)}</span>
+            </div>
+          </div>
+          <div class="modal-facts">
+            <div class="modal-facts-title">Qisqacha ma’lumot</div>
+            ${factsHtml}
+          </div>
+        </aside>
+        <div class="modal-main">
+          <span class="eyebrow" style="align-self:flex-start;">Ensiklopediya Profili • ${escapeHtml(m.date || '2026')}</span>
+          <h2 class="modal-article-name">${escapeHtml(m.name)}</h2>
+          <p class="modal-article-shior">${escapeHtml(m.shior)}</p>
+          ${m.quote ? `<blockquote class="modal-pullquote">“${escapeHtml(m.quote)}”</blockquote>` : ''}
+          <div class="modal-bio-content">${bioBlocks}</div>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-dark btn-sm" onclick="BunyodkorApp.copyToClipboard('${escapeHtml(profileUrl)}', 'Profil havolasi nusxalandi!')">Havolani nusxalash</button>
+            <a href="ariza-qoldrish.html" class="btn btn-primary btn-sm">Siz ham qo‘shiling</a>
+            <button type="button" class="btn btn-outline btn-sm" style="margin-left:auto;" onclick="BunyodkorApp.closeMemberModal()">Yopish</button>
+          </div>
+        </div>
+      </div>
+    `;
+    modal.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeMemberModal() {
+    const modal = document.getElementById('memberProfileModal');
+    if (modal) modal.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  function openRandomMember() {
+    const members = getStoredBunyodkorlar();
+    if (!members.length) {
+      showToast("Hozircha o‘quvchilar ro‘yxati bo‘sh!");
+      return;
+    }
+    const pick = members[Math.floor(Math.random() * members.length)];
+    openMemberModal(pick.id);
+  }
+
+  // =========================================================================
+  // DIRECTORY RENDERER
+  // =========================================================================
+  const dirState = { category: 'all', region: 'all', query: '', limit: 12, isFullPage: false, view: 'grid' };
+
+  function initDirectory(options = {}) {
+    const grid = document.getElementById('bunyodkorlarGrid');
+    if (!grid) return;
+
+    dirState.isFullPage = !!options.fullPage;
+    dirState.limit = options.initialLimit || (dirState.isFullPage ? 24 : 12);
+
+    const params = new URLSearchParams(window.location.search);
+    const urlRegion = params.get('region');
+    const urlCat = params.get('cat');
+
+    const members = getStoredBunyodkorlar();
+
+    const pillsWrap = document.getElementById('categoryPills');
+    if (pillsWrap) {
+      if (urlCat) dirState.category = urlCat;
+      pillsWrap.innerHTML = CATEGORIES.map(cat => {
+        const count = cat.key === 'all'
+          ? members.length
+          : members.filter(m => (m.soha || '').toLowerCase() === cat.key.toLowerCase()).length;
+        const isActive = cat.key.toLowerCase() === dirState.category.toLowerCase();
+        return `
+          <button type="button" class="pill-btn ${isActive ? 'active' : ''}" data-cat="${escapeHtml(cat.key)}">
+            <span>${escapeHtml(cat.label)}</span>
+            <span class="pill-count">${count}</span>
+          </button>
+        `;
+      }).join('');
+
+      pillsWrap.querySelectorAll('.pill-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          pillsWrap.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          dirState.category = btn.dataset.cat;
+          dirState.limit = dirState.isFullPage ? 24 : 12;
+          renderDirectoryGrid();
+        });
+      });
+    }
+
+    const regionSel = document.getElementById('regionFilter');
+    if (regionSel) {
+      const regions = Array.from(new Set(members.map(m => m.region).filter(Boolean))).sort();
+      regionSel.innerHTML = `<option value="all">Barcha hududlar</option>` +
+        regions.map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join('');
+      if (urlRegion && regions.includes(urlRegion)) {
+        dirState.region = urlRegion;
+        regionSel.value = urlRegion;
+      }
+      regionSel.addEventListener('change', () => {
+        dirState.region = regionSel.value;
+        dirState.limit = 24;
+        renderDirectoryGrid();
+      });
+    }
+
+    const searchInput = document.getElementById('directorySearch');
+    if (searchInput) {
+      searchInput.addEventListener('input', e => {
+        dirState.query = e.target.value.trim();
+        dirState.limit = dirState.isFullPage ? 24 : 12;
+        renderDirectoryGrid();
+      });
+    }
+
+    renderDirectoryGrid();
+
+    if (window.location.hash && window.location.hash.startsWith('#member-')) {
+      const targetId = window.location.hash.replace('#member-', '');
+      setTimeout(() => openMemberModal(targetId), 240);
+    }
+  }
+
+  function toggleViewMode(mode) {
+    dirState.view = mode;
+    const grid = document.getElementById('bunyodkorlarGrid');
+    if (grid) grid.classList.toggle('list-view', mode === 'list');
+    document.querySelectorAll('[data-view-btn]').forEach(b => {
+      b.classList.toggle('active', b.dataset.viewBtn === mode);
+    });
+  }
+
+  function renderDirectoryGrid() {
+    const grid = document.getElementById('bunyodkorlarGrid');
+    if (!grid) return;
+
+    const members = getStoredBunyodkorlar();
+    const q = dirState.query.toLowerCase();
+
+    const filtered = members.filter(m => {
+      const catOk = dirState.category === 'all' || (m.soha || '').toLowerCase() === dirState.category.toLowerCase();
+      const regOk = dirState.region === 'all' || (m.region || '').toLowerCase() === dirState.region.toLowerCase();
+      const qOk = !q ||
+        (m.name || '').toLowerCase().includes(q) ||
+        (m.soha || '').toLowerCase().includes(q) ||
+        (m.shior || '').toLowerCase().includes(q) ||
+        (m.region || '').toLowerCase().includes(q);
+      return catOk && regOk && qOk;
+    });
+
+    const counter = document.getElementById('resultsCounter');
+    if (counter) {
+      counter.innerHTML = `Topildi: <strong>${filtered.length}</strong> / ${members.length}`;
+    }
+
+    if (!filtered.length) {
+      const emptyMsg = members.length === 0
+        ? "Hozircha o‘quvchilar ro‘yxati bo‘sh. Admin panel orqali yangi bunyodkor qo‘shing yoki ariza qoldiring."
+        : "Ushbu qidiruv yoki yo‘nalish bo‘yicha bunyodkor topilmadi.";
+      grid.innerHTML = `
+        <div style="grid-column:1/-1;text-align:center;padding:56px 20px;border:1.5px dashed var(--border-strong);border-radius:var(--r-lg);color:var(--text-muted);background:var(--surface);">
+          ${emptyMsg}
+        </div>
+      `;
+    } else {
+      const shown = filtered.slice(0, dirState.limit);
+      grid.innerHTML = shown.map(m => {
+        const numStr = String(m.num || 1).padStart(3, '0');
+        return `
+          <article class="youth-card" id="member-${escapeHtml(m.id)}" onclick="BunyodkorApp.openMemberModal('${escapeHtml(m.id)}')">
+            <div class="youth-card-media">
+              <img src="${escapeHtml(m.image || FALLBACK_IMG)}" alt="${escapeHtml(m.name)}" loading="lazy" onerror="this.src='${FALLBACK_IMG}'">
+              <span class="card-num-badge">№ ${numStr}</span>
+              <span class="card-soha-badge">${escapeHtml(m.soha)}</span>
+              <span class="card-region-tag">● ${escapeHtml(m.region || "O‘zbekiston")}</span>
+            </div>
+            <div class="youth-card-body">
+              <h3 class="youth-card-name">${escapeHtml(m.name)}</h3>
+              <p class="youth-card-shior">${escapeHtml(m.shior)}</p>
+              <div class="youth-card-footer">
+                <span class="youth-card-date">${escapeHtml(m.date || '')}</span>
+                <span class="youth-card-cta">Biografiya &rarr;</span>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    const ctaWrap = document.getElementById('directoryFooterCta');
+    if (ctaWrap) {
+      if (dirState.isFullPage) {
+        ctaWrap.innerHTML = filtered.length > dirState.limit
+          ? `<button type="button" class="btn btn-dark" onclick="BunyodkorApp.loadMore()">Yana ko‘rsatish (${filtered.length - dirState.limit} ta qoldi) &darr;</button>`
+          : '';
+      } else {
+        ctaWrap.innerHTML = `<a href="bunyodkorlar_sahifasi.html" class="btn btn-primary">Barcha ${members.length} bunyodkorni ko‘rish &rarr;</a>`;
+      }
+    }
+  }
+
+  function loadMore() {
+    dirState.limit += 24;
+    renderDirectoryGrid();
+  }
+
+  // =========================================================================
+  // QUOTES ENGINE
+  // =========================================================================
+  function initQuotesPage(options = {}) {
+    const wrap = document.getElementById('quotesContainer');
+    if (!wrap) return;
+
+    const members = getStoredBunyodkorlar().filter(m => m.quote && m.quote.length >= 16);
+    const limit = options.limit || members.length;
+    let activeCat = 'all';
+
+    const render = () => {
+      const list = activeCat === 'all'
+        ? members
+        : members.filter(m => (m.soha || '').toLowerCase() === activeCat.toLowerCase());
+      const slice = list.slice(0, limit);
+      if (!slice.length) {
+        wrap.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:var(--text-muted);padding:44px;border:1.5px dashed var(--border-strong);border-radius:var(--r-lg);background:var(--surface);">Hozircha iqtiboslar ro‘yxati bo‘sh.</div>`;
+        return;
+      }
+      wrap.innerHTML = slice.map(m => `
+        <article class="quote-card" onclick="BunyodkorApp.openMemberModal('${escapeHtml(m.id)}')">
+          <div>
+            <div class="quote-mark">“</div>
+            <p class="quote-text">${escapeHtml(m.quote)}</p>
+          </div>
+          <div class="quote-author">
+            <img src="${escapeHtml(m.image || FALLBACK_IMG)}" alt="${escapeHtml(m.name)}" loading="lazy" onerror="this.src='${FALLBACK_IMG}'">
+            <div>
+              <div class="quote-author-name">${escapeHtml(m.name)}</div>
+              <div class="quote-author-soha">${escapeHtml(m.soha)} • ${escapeHtml(m.region || "O‘zbekiston")}</div>
+            </div>
+          </div>
+        </article>
+      `).join('');
+    };
+
+    const filterWrap = document.getElementById('quotesCategoryPills');
+    if (filterWrap) {
+      const cats = ['all', "Ta'lim", 'IT', 'Sport', 'Valantyorlik', 'Siyosat', 'OAV', 'Tibbiyot'];
+      filterWrap.innerHTML = cats.map(c => `
+        <button type="button" class="pill-btn ${c === 'all' ? 'active' : ''}" data-qcat="${escapeHtml(c)}">
+          ${c === 'all' ? 'Barcha iqtiboslar' : escapeHtml(c)}
+        </button>
+      `).join('');
+      filterWrap.querySelectorAll('.pill-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          filterWrap.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          activeCat = btn.dataset.qcat;
+          render();
+        });
+      });
+    }
+
+    render();
+  }
+
+  function initScrollReveal() {
+    const els = document.querySelectorAll('.reveal');
+    if (!els.length || !('IntersectionObserver' in window)) {
+      els.forEach(el => el.classList.add('visible'));
+      return;
+    }
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(ent => {
+        if (ent.isIntersecting) {
+          ent.target.classList.add('visible');
+          io.unobserve(ent.target);
+        }
+      });
+    }, { threshold: 0.08 });
+    els.forEach(el => io.observe(el));
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    renderSharedChrome();
+    initScrollReveal();
+    if (window.UzbEffects) {
+      window.UzbEffects.initFairyLights();
+      window.UzbEffects.updateThemeButtons(window.UzbEffects.getTheme());
+    }
+  });
+
+  window.BunyodkorApp = {
+    getStoredBunyodkorlar, saveBunyodkor, deleteBunyodkor,
+    getStoredApplications, saveApplication, updateApplicationStatus, approveAndPublishApplication,
+    initDirectory, initQuotesPage, openMemberModal, closeMemberModal, openRandomMember,
+    openSpotlight, closeSpotlight, toggleDrawer, toggleViewMode, loadMore,
+    showToast, copyToClipboard, subscribeNewsletter, escapeHtml, sanitizeText, sanitizeUrl
+  };
+  window.getStoredBunyodkorlar = getStoredBunyodkorlar;
+  window.saveBunyodkor = saveBunyodkor;
+  window.deleteBunyodkor = deleteBunyodkor;
+  window.getStoredApplications = getStoredApplications;
+  window.saveApplication = saveApplication;
+  window.updateApplicationStatus = updateApplicationStatus;
+  window.approveAndPublishApplication = approveAndPublishApplication;
+  window.escapeHtml = escapeHtml;
+})();

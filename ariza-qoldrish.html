@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ariza qoldirish | «Uchinchi Renessans bunyodkorlari» ensiklopediyasi</title>
+  <meta name="description" content="O‘zbekiston Bunyodkor Yoshlari Ensiklopediyasiga qo‘shilish uchun ariza qoldiring.">
+  <link rel="icon" type="image/png" href="images/renessans-logo.png">
+  <script>(function(){var t=localStorage.getItem('uzb_theme')||'light';document.documentElement.setAttribute('data-theme',t);document.documentElement.classList.toggle('dark',t==='dark');})();</script>
+  <link rel="stylesheet" href="css/design-system.css">
+</head>
+<body id="top">
+  <div id="siteHeaderMount"></div>
+
+  <main>
+    <section class="page-hero bg-dots">
+      <div class="container">
+        <div class="split-grid split-grid--top">
+          <div>
+            <span class="eyebrow"><span class="live-dot"></span> Nomzodlik Arizasi • O‘zBYE</span>
+            <h1 class="page-hero-title">Arizangizni shu yerda <span class="gradient-text">yozib qoldiring!</span></h1>
+            <p class="section-lead" style="margin-bottom:22px;">
+              Ariza yuboring va siz bilan Telegram orqali bog‘lanamiz. Bizning ensiklopediyamizga qo‘shiling va virtual imidjingizni yaxshilang!
+            </p>
+
+            <div class="notice-box">
+              <strong style="display:block;margin-bottom:4px;">Muhim eslatma:</strong>
+              <span style="font-size:13.5px;">
+                Iltimos krill alifbosidan foydalanmang! Barcha ma’lumotlar lotin alifbosida va to‘g‘ri kiritilganiga e’tibor bering.
+              </span>
+            </div>
+
+            <div style="display:grid;gap:12px;margin-bottom:26px;">
+              <a href="https://t.me/bunyodkor_admin" target="_blank" rel="noopener" class="bento-card" style="padding:16px 20px;flex-direction:row;align-items:center;">
+                <div>
+                  <div style="font-size:11px;font-family:var(--font-mono);color:var(--blue-600);">TELEGRAM ADMIN</div>
+                  <div style="font-weight:800;color:var(--ink-950);">@bunyodkor_admin</div>
+                </div>
+                <span style="font-weight:800;color:var(--blue-600);">&rarr;</span>
+              </a>
+              <a href="https://t.me/bunyodkor_cv" target="_blank" rel="noopener" class="bento-card" style="padding:16px 20px;flex-direction:row;align-items:center;">
+                <div>
+                  <div style="font-size:11px;font-family:var(--font-mono);color:var(--emerald-500);">RASMIY KANAL</div>
+                  <div style="font-weight:800;color:var(--ink-950);">t.me/bunyodkor_cv</div>
+                </div>
+                <span style="font-weight:800;color:var(--emerald-500);">&rarr;</span>
+              </a>
+              <a href="https://www.instagram.com/bunyodkor_cv" target="_blank" rel="noopener" class="bento-card" style="padding:16px 20px;flex-direction:row;align-items:center;">
+                <div>
+                  <div style="font-size:11px;font-family:var(--font-mono);color:var(--rose-500);">INSTAGRAM</div>
+                  <div style="font-weight:800;color:var(--ink-950);">@bunyodkor_cv</div>
+                </div>
+                <span style="font-weight:800;color:var(--rose-500);">&rarr;</span>
+              </a>
+            </div>
+
+            <a href="index.html" class="btn btn-outline btn-sm">&larr; Bosh sahifaga qaytish</a>
+          </div>
+
+          <div class="form-card">
+            <div style="margin-bottom:24px;padding-bottom:16px;border-bottom:1px solid var(--border);">
+              <span class="eyebrow eyebrow--emerald">Ariza Shakli</span>
+              <h2 style="font-family:var(--font-display);font-size:22px;color:var(--ink-950);margin-top:10px;">Nomzod ma’lumotlari</h2>
+            </div>
+
+            <div id="arizaSuccess" class="success-box"></div>
+
+            <form id="arizaForm">
+              <div class="field-group">
+                <label class="field-label" for="arizaName">Ism Familiya *</label>
+                <span class="field-hint">(Iltimos kirilchada yozmang)</span>
+                <input id="arizaName" name="Name" type="text" maxlength="120" class="field-input" placeholder="Masalan: Jasurbek Alimov" required>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="arizaPhone">Telefon raqam *</label>
+                <span class="field-hint">(Iltimos ishlaydigan telefon raqamingizni yozing)</span>
+                <input id="arizaPhone" name="Phone" type="tel" maxlength="30" class="field-input" placeholder="+998 90 123 45 67" required>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="arizaTelegram">Telegram profili ochiq telefon raqam yoki Telegram username *</label>
+                <span class="field-hint">(Username bo‘lsa @ kuchukcha belgisi bilan)</span>
+                <input id="arizaTelegram" name="Telegram" type="text" maxlength="60" class="field-input" placeholder="@username yoki +998..." required>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label">Jinsingiz? *</label>
+                <div class="radio-pills">
+                  <label class="radio-pill"><input type="radio" name="gender" value="Ayol" required><span>Ayol</span></label>
+                  <label class="radio-pill"><input type="radio" name="gender" value="Erkak" required><span>Erkak</span></label>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label">Yoshingiz *</label>
+                <div class="radio-pills">
+                  <label class="radio-pill"><input type="radio" name="age" value="14-18" required><span>14-18</span></label>
+                  <label class="radio-pill"><input type="radio" name="age" value="19-24" required><span>19-24</span></label>
+                  <label class="radio-pill"><input type="radio" name="age" value="25-29" required><span>25-29</span></label>
+                  <label class="radio-pill"><input type="radio" name="age" value="30-35" required><span>30-35</span></label>
+                  <label class="radio-pill"><input type="radio" name="age" value="36+" required><span>36+</span></label>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="arizaPromo">PROMOKOD (Agar bo‘lsa)</label>
+                <span class="field-hint">Hamma harfni orasida joy qoldirmasdan bosh harflarda yoziladi</span>
+                <input id="arizaPromo" name="PROMOKOD" type="text" maxlength="30" class="field-input" placeholder="RENESSANS" style="text-transform:uppercase;">
+              </div>
+
+              <p style="font-size:12.5px;color:var(--text-muted);margin-bottom:20px;">
+                Ariza yuborish orqali siz <a href="page134230603.html" style="color:var(--blue-600);text-decoration:underline;font-weight:700;">Ommaviy oferta</a> shartlari bilan tanishganingizni tasdiqlaysiz.
+              </p>
+
+              <button type="submit" class="btn btn-primary" style="width:100%;padding:15px;">
+                Arizani Yuborish &rarr;
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="siteFooterMount"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/effects.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/bunyodkor-ai.js"></script>
+  <script>
+    document.getElementById('arizaForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const name = document.getElementById('arizaName').value.trim();
+      const phone = document.getElementById('arizaPhone').value.trim();
+      const telegram = document.getElementById('arizaTelegram').value.trim();
+      const genderEl = document.querySelector('input[name="gender"]:checked');
+      const ageEl = document.querySelector('input[name="age"]:checked');
+      const promo = document.getElementById('arizaPromo').value.trim().toUpperCase();
+
+      BunyodkorApp.saveApplication({
+        id: 'app-' + Date.now(),
+        name, phone, telegram,
+        gender: genderEl ? genderEl.value : 'Keltirilmagan',
+        age: ageEl ? ageEl.value : '19-24',
+        promo,
+        status: 'kutilmoqda',
+        date: new Date().toLocaleDateString('ru-RU')
+      });
+
+      const box = document.getElementById('arizaSuccess');
+      box.style.display = 'block';
+      box.innerHTML = `<strong style="display:block;font-size:15.5px;margin-bottom:4px;">Rahmat, ${BunyodkorApp.escapeHtml(name)}!</strong>Arizangiz muvaffaqiyatli qabul qilindi va boshqaruv paneliga yuborildi. Tez orada Telegram orqali bog‘lanamiz!`;
+      BunyodkorApp.showToast('Arizangiz muvaffaqiyatli yuborildi!');
+      e.target.reset();
+      box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  </script>
+</body>
+</html>

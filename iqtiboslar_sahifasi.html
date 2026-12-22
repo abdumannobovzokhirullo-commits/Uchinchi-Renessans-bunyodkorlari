@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>O'zBYE Iqtiboslari | Yoshlarimizdan Iqtiboslar</title>
+  <meta name="description" content="O‘zbekiston Bunyodkor Yoshlari ensiklopediyasi qahramonlarining 109 ta haqiqiy hayotiy shiorlari va motivatsion iqtiboslari.">
+  <link rel="icon" type="image/png" href="images/renessans-logo.png">
+  <script>(function(){var t=localStorage.getItem('uzb_theme')||'light';document.documentElement.setAttribute('data-theme',t);document.documentElement.classList.toggle('dark',t==='dark');})();</script>
+  <link rel="stylesheet" href="css/design-system.css">
+</head>
+<body id="top">
+  <div id="siteHeaderMount"></div>
+
+  <main>
+    <section class="page-hero bg-dots">
+      <div class="container">
+        <span class="eyebrow eyebrow--emerald">Hikmat va Motivatsiya Arxivi</span>
+        <h1 class="page-hero-title">Yoshlarimizdan <span class="gradient-text">Iqtiboslar</span></h1>
+        <p class="section-lead">
+          Ensiklopediyamizga kiritilgan bunyodkor yoshlarning haqiqiy hayotiy shiorlari, prinsiplari va o‘z tengdoshlariga bergan tavsiyalari. Istalgan kartani bosib, muallifning to‘liq biografiyasini o‘qing.
+        </p>
+
+        <!-- Modern Dark Spotlight Quote -->
+        <div id="spotlightQuoteBox" style="margin-top:34px;background:linear-gradient(135deg, var(--ink-950) 0%, #10203F 100%);color:#fff;border-radius:var(--r-xl);padding:36px 40px;box-shadow:var(--shadow-lg);"></div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="category-pills" id="quotesCategoryPills" style="margin-bottom:32px;"></div>
+        <div class="quotes-masonry" id="quotesContainer"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="siteFooterMount"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/effects.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/bunyodkor-ai.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const withQuotes = BunyodkorApp.getStoredBunyodkorlar().filter(m => m.quote && m.quote.length >= 25);
+      const box = document.getElementById('spotlightQuoteBox');
+      if (box && !withQuotes.length) {
+        box.innerHTML = `<div style="text-align:center;color:#94A3B8;padding:12px 0;">Hozircha o‘quvchilar iqtiboslari mavjud emas. Admin panel orqali yangi bunyodkor qo‘shilishi bilan ularning shiorlari shu yerda ko‘rinadi.</div>`;
+      } else if (box && withQuotes.length) {
+        let currentIdx = 0;
+        const renderSpot = () => {
+          const pick = withQuotes[currentIdx];
+          box.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+              <span class="eyebrow eyebrow--dark">Kun Iqtibosi • ${withQuotes.length} ta haqiqiy shior</span>
+              <button type="button" class="btn btn-glass btn-sm" id="shuffleQuoteBtn">Keyingi iqtibos &rarr;</button>
+            </div>
+            <blockquote style="font-family:var(--font-display);font-size:clamp(1.25rem,2.4vw,1.9rem);font-weight:600;line-height:1.38;color:#FFFFFF;margin-bottom:24px;">
+              “${BunyodkorApp.escapeHtml(pick.quote)}”
+            </blockquote>
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;">
+              <div style="display:flex;align-items:center;gap:12px;">
+                <img src="${BunyodkorApp.escapeHtml(pick.image)}" alt="${BunyodkorApp.escapeHtml(pick.name)}" style="width:46px;height:46px;border-radius:50%;object-fit:cover;object-position:top;border:2px solid #38BDF8;" onerror="this.src='images/renessans-logo.png'">
+                <div>
+                  <div style="font-weight:700;color:#FFFFFF;">${BunyodkorApp.escapeHtml(pick.name)}</div>
+                  <div style="font-size:12.5px;color:#38BDF8;font-weight:600;">${BunyodkorApp.escapeHtml(pick.soha)} • ${BunyodkorApp.escapeHtml(pick.region)}</div>
+                </div>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" onclick="BunyodkorApp.openMemberModal('${BunyodkorApp.escapeHtml(pick.id)}')">Biografiyani o‘qish &rarr;</button>
+            </div>
+          `;
+          document.getElementById('shuffleQuoteBtn').onclick = () => {
+            currentIdx = (currentIdx + 1) % withQuotes.length;
+            renderSpot();
+          };
+        };
+        renderSpot();
+      }
+      BunyodkorApp.initQuotesPage();
+    });
+  </script>
+</body>
+</html>

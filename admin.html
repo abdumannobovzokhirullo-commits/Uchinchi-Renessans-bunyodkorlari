@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Boshqaruv Paneli — Omadbek | «Uchinchi Renessans bunyodkorlari»</title>
+  <link rel="icon" type="image/png" href="images/renessans-logo.png">
+  <script>(function(){var t=localStorage.getItem('uzb_theme')||'light';document.documentElement.setAttribute('data-theme',t);document.documentElement.classList.toggle('dark',t==='dark');})();</script>
+  <link rel="stylesheet" href="css/design-system.css">
+  <style>
+    .login-overlay {
+      position: fixed; inset: 0; z-index: 999;
+      background:
+        radial-gradient(ellipse 60% 45% at 20% 10%, var(--bg-glow-1), transparent 60%),
+        radial-gradient(ellipse 50% 45% at 85% 90%, var(--bg-glow-2), transparent 55%),
+        var(--bg);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .login-box {
+      width: 100%; max-width: 430px; background: var(--surface); border: 1px solid var(--border);
+      backdrop-filter: blur(18px); border-radius: 28px; padding: 40px; box-shadow: var(--shadow-lg);
+    }
+    .admin-shell { display: none; min-height: 100vh; position: relative; z-index: 2; }
+    .admin-sidebar {
+      width: 268px; background: #05070D; color: #fff; border-right: 1px solid rgba(255,255,255,0.08);
+      padding: 24px 16px; display: flex; flex-direction: column; flex-shrink: 0;
+    }
+    .admin-nav { list-style: none; display: flex; flex-direction: column; gap: 6px; margin-top: 24px; flex: 1; }
+    .admin-nav button {
+      width: 100%; text-align: left; padding: 12px 16px; border-radius: 12px;
+      background: transparent; border: none; color: #94A3B8;
+      font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+    }
+    .admin-nav button:hover, .admin-nav button.active {
+      background: rgba(37,99,235,0.22); color: #FFFFFF;
+    }
+    .admin-main { flex: 1; display: flex; flex-direction: column; min-width: 0; background: var(--bg); }
+    .admin-topbar {
+      height: 74px; padding: 0 32px; background: var(--header-bg); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .admin-content { padding: 30px; flex: 1; }
+    .admin-panel {
+      background: var(--surface); border: 1px solid var(--border); backdrop-filter: blur(14px);
+      border-radius: 22px; padding: 26px; margin-bottom: 24px; overflow-x: auto; box-shadow: var(--shadow-sm);
+    }
+    .admin-table { width: 100%; border-collapse: collapse; text-align: left; }
+    .admin-table th {
+      font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--text-muted); padding: 13px 14px; border-bottom: 1px solid var(--border);
+    }
+    .admin-table td {
+      padding: 14px; border-bottom: 1px solid var(--border); font-size: 13.5px; color: var(--text);
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+    .badge-status { padding: 4px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+    .badge-pending { background: rgba(245,158,11,0.18); color: #F59E0B; }
+    .badge-approved { background: rgba(16,185,129,0.18); color: #10B981; }
+    .btn-mini { padding: 6px 12px; border-radius: 8px; border: none; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .empty-state-box {
+      text-align: center; padding: 46px 20px; border: 1.5px dashed var(--border-strong);
+      border-radius: 18px; color: var(--text-muted);
+    }
+    @media (max-width: 900px) {
+      .admin-shell { flex-direction: column; }
+      .admin-sidebar { width: 100%; padding: 16px; border-right: none; border-bottom: 1px solid rgba(255,255,255,0.08); }
+      .admin-nav { flex-direction: row; overflow-x: auto; gap: 6px; margin-top: 14px; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+      .admin-nav li { flex-shrink: 0; }
+      .admin-nav button { padding: 9px 14px; font-size: 13px; white-space: nowrap; }
+      .admin-topbar { padding: 0 16px; height: 64px; }
+      .admin-content { padding: 18px 14px; }
+      .admin-panel { padding: 18px 14px; border-radius: 16px; }
+      .login-box { padding: 28px 20px; border-radius: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- PROTECTED LOGIN OVERLAY -->
+  <div id="loginOverlay" class="login-overlay bg-dots">
+    <div class="login-box">
+      <div style="display:flex;justify-content:flex-end;margin-bottom:8px;">
+        <button class="ctrl-pill-btn" type="button" data-theme-toggle aria-pressed="false" onclick="window.UzbEffects && window.UzbEffects.toggleTheme()">
+          <span class="theme-ico"></span>
+          <span class="theme-lbl">Qora</span>
+        </button>
+      </div>
+      <div style="text-align:center;margin-bottom:24px;">
+        <div class="brand-mark" style="width:56px;height:56px;margin:0 auto 14px;"><img src="images/renessans-logo.png" alt="Logo"></div>
+        <h1 style="font-family:var(--font-display);font-size:21px;color:var(--text);">Boshqaruv Paneli</h1>
+        <p style="font-size:13px;color:var(--text-muted);margin-top:4px;">bunyodkorlar.uz • Administrator kirishi</p>
+      </div>
+
+      <div id="loginError" style="display:none;background:var(--danger-bg);border:1px solid var(--danger-border);color:var(--rose-500);padding:10px 14px;border-radius:12px;font-size:13px;margin-bottom:16px;font-weight:600;">
+        Login yoki parol noto‘g‘ri! Qaytadan urinib ko‘ring.
+      </div>
+
+      <form onsubmit="handleLogin(event)" autocomplete="off">
+        <div class="field-group">
+          <label class="field-label" for="adminLogin">Login</label>
+          <input id="adminLogin" name="adm_user_field" type="text" maxlength="64" autocomplete="off" class="field-input" placeholder="Loginni kiriting" required>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="adminPassword">Parol</label>
+          <input id="adminPassword" name="adm_pass_field" type="password" maxlength="64" autocomplete="new-password" class="field-input" placeholder="Parolni kiriting" required>
+        </div>
+        <button id="loginSubmitBtn" type="submit" class="btn btn-primary" style="width:100%;">Tizimga Kirish &rarr;</button>
+      </form>
+      <div style="text-align:center;margin-top:18px;">
+        <a href="index.html" style="font-size:13px;color:var(--text-muted);font-weight:600;">&larr; Saytga qaytish</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROTECTED ADMIN DASHBOARD -->
+  <div id="dashboardShell" class="admin-shell">
+    <aside class="admin-sidebar">
+      <a href="index.html" class="brand-lockup" style="padding:0 8px 20px;border-bottom:1px solid rgba(255,255,255,0.1);">
+        <div class="brand-mark"><img src="images/renessans-logo.png" alt="Logo"></div>
+        <div>
+          <span class="brand-name" style="color:#fff;">ADMIN PANEL</span>
+          <span class="brand-tag" style="color:var(--sky-400);">Omadbek</span>
+        </div>
+      </a>
+
+      <ul class="admin-nav">
+        <li><button class="active" data-tab-btn="membersTab" onclick="switchTab('membersTab', this, 'O‘quvchilar Ro‘yxati')">O‘quvchilar Ro‘yxati</button></li>
+        <li><button data-tab-btn="addTab" onclick="switchTab('addTab', this, 'Yangi O‘quvchi Qo‘shish')">Yangi O‘quvchi Qo‘shish</button></li>
+        <li><button data-tab-btn="appsTab" onclick="switchTab('appsTab', this, 'Kelib Tushgan Arizalar')">Kelib Tushgan Arizalar</button></li>
+        <li><button data-tab-btn="statsTab" onclick="switchTab('statsTab', this, 'Umumiy Statistika')">Umumiy Statistika</button></li>
+        <li><button data-tab-btn="settingsTab" onclick="switchTab('settingsTab', this, 'Tizim Sozlamalari')">Sozlamalar</button></li>
+      </ul>
+
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:20px;">
+        <a href="index.html" class="btn btn-glass btn-sm">Saytni ko‘rish &nearr;</a>
+        <button onclick="handleLogout()" class="btn btn-sm" style="background:rgba(244,63,94,0.18);color:#FDA4AF;">Chiqish</button>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      <header class="admin-topbar">
+        <h2 id="pageTitle" style="font-family:var(--font-display);font-size:19px;color:var(--text);">O‘quvchilar Ro‘yxati</h2>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <button class="ctrl-pill-btn" type="button" data-theme-toggle aria-pressed="false" onclick="window.UzbEffects && window.UzbEffects.toggleTheme()">
+            <span class="theme-ico"></span>
+            <span class="theme-lbl">Qora</span>
+          </button>
+          <div style="width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#1D4ED8,#10B981);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;">O</div>
+          <div>
+            <div style="font-size:13.5px;font-weight:700;color:var(--text);">Omadbek</div>
+            <div style="font-size:11.5px;color:#10B981;font-weight:600;">● Administrator</div>
+          </div>
+        </div>
+      </header>
+
+      <div class="admin-content">
+        <!-- TAB 1: STUDENTS LIST (STARTS EMPTY []) -->
+        <div id="membersTab" class="tab-pane active">
+          <div class="admin-panel">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px;">
+              <h3 style="font-family:var(--font-display);font-size:17px;color:var(--text);">O‘quvchilar ro‘yxati (<span id="membersTabCount">0</span>)</h3>
+              <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                <input id="adminMemberSearch" type="text" class="field-input" style="max-width:260px;padding:9px 14px;" placeholder="Ism yoki soha bo‘yicha qidirish..." oninput="refreshMembersTable()">
+                <button type="button" class="btn btn-primary btn-sm" onclick="openAddTab()">+ Yangi qo‘shish</button>
+              </div>
+            </div>
+            <div id="membersTableContainer"></div>
+          </div>
+        </div>
+
+        <!-- TAB 2: ADD NEW STUDENT -->
+        <div id="addTab" class="tab-pane">
+          <div class="admin-panel" style="max-width:780px;">
+            <h3 style="font-family:var(--font-display);font-size:18px;margin-bottom:20px;color:var(--text);">Yangi O‘quvchi / Bunyodkor Qo‘shish</h3>
+            <form onsubmit="handleAddNewYouth(event)">
+              <div class="split-grid split-grid--50" style="gap:16px;margin-bottom:16px;">
+                <div><label class="field-label">Ismi va Familiyasi *</label><input id="youthName" type="text" maxlength="120" class="field-input" placeholder="Masalan: Sardor Rahimov" required></div>
+                <div><label class="field-label">Sohasi / Yo‘nalishi *</label><input id="youthSoha" type="text" maxlength="60" class="field-input" placeholder="Masalan: IT, Ta'lim, Sport" required></div>
+              </div>
+              <div class="split-grid split-grid--50" style="gap:16px;margin-bottom:16px;">
+                <div><label class="field-label">Hudud / Viloyat</label><input id="youthRegion" type="text" maxlength="60" class="field-input" placeholder="Masalan: Toshkent"></div>
+                <div><label class="field-label">Rasmi (URL yoki fayl yo‘li)</label><input id="youthImage" type="text" maxlength="350" class="field-input" placeholder="images/renessans-logo.png"></div>
+              </div>
+              <div class="field-group"><label class="field-label">Qisqa tavsif / Sarlavha *</label><input id="youthShior" type="text" maxlength="250" class="field-input" placeholder="Masalan: IT dasturchi | Xalqaro olimpiada sovrindori" required></div>
+              <div class="field-group"><label class="field-label">Hayotiy shiori (Iqtiboslar sahifasi uchun)</label><input id="youthQuote" type="text" maxlength="250" class="field-input" placeholder="Masalan: Kelajakni o‘z qo‘limiz bilan yaratamiz!"></div>
+              <div class="field-group"><label class="field-label">To‘liq Biografiya / Yutuqlari</label><textarea id="youthBio" maxlength="4000" class="field-input" rows="5" placeholder="Yutuqlari, o‘qish joyi va loyihalari haqida..."></textarea></div>
+              <button type="submit" class="btn btn-primary">Qo‘shish va Saytda E’lon Qilish &rarr;</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- TAB 3: APPLICATIONS -->
+        <div id="appsTab" class="tab-pane">
+          <div class="admin-panel">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:12px;">
+              <h3 style="font-family:var(--font-display);font-size:17px;color:var(--text);">Ariza sahifasidan kelgan arizalar</h3>
+              <a href="ariza-qoldrish.html" target="_blank" style="color:var(--sky-500);font-size:13px;font-weight:700;">Ariza sahifasi &nearr;</a>
+            </div>
+            <div id="applicationsContainer"></div>
+          </div>
+        </div>
+
+        <!-- TAB 4: STATS -->
+        <div id="statsTab" class="tab-pane">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin-bottom:24px;">
+            <div class="bento-card bento-card--dark" style="padding:26px;">
+              <div style="font-size:12.5px;color:#94A3B8;">Jami O‘quvchilar</div>
+              <div id="statTotalMembers" style="font-family:var(--font-display);font-size:36px;color:#38BDF8;margin:8px 0;">0</div>
+              <div style="font-size:12px;color:#34D399;">Saytda faol ko‘rinmoqda</div>
+            </div>
+            <div class="bento-card" style="padding:26px;">
+              <div style="font-size:12.5px;color:var(--text-muted);">Kelib tushgan arizalar</div>
+              <div id="statTotalApps" style="font-family:var(--font-display);font-size:36px;color:var(--sky-500);margin:8px 0;">0</div>
+              <div style="font-size:12px;color:var(--text-muted);">Ariza sahifasidan</div>
+            </div>
+            <div class="bento-card" style="padding:26px;">
+              <div style="font-size:12.5px;color:var(--text-muted);">Iqtiboslar</div>
+              <div id="statTotalQuotes" style="font-family:var(--font-display);font-size:36px;color:var(--emerald-500);margin:8px 0;">0</div>
+              <div style="font-size:12px;color:var(--text-muted);">Iqtiboslar sahifasida</div>
+            </div>
+          </div>
+          <div class="admin-panel">
+            <h3 style="font-family:var(--font-display);font-size:17px;margin-bottom:18px;color:var(--text);">Sohalar kesimida taqsimot</h3>
+            <div id="sohaStatsBars" style="display:grid;gap:12px;"></div>
+          </div>
+        </div>
+
+        <!-- TAB 5: SETTINGS -->
+        <div id="settingsTab" class="tab-pane">
+          <div class="admin-panel" style="max-width:640px;">
+            <h3 style="font-family:var(--font-display);font-size:18px;margin-bottom:10px;color:var(--text);">Tizim Sozlamalari</h3>
+            <p style="color:var(--text-secondary);font-size:14px;margin-bottom:22px;">Faol administrator: <strong>Omadbek</strong></p>
+            <div style="display:flex;gap:12px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="exportMembersJson()">Ma’lumotlarni JSON yuklab olish</button>
+              <button type="button" class="btn btn-sm" style="background:var(--danger-bg);color:var(--rose-500);border-color:var(--danger-border);" onclick="clearAllStudents()">Barcha o‘quvchilarni tozalash</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/effects.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    let failedAttempts = 0;
+    let lockedUntil = 0;
+
+    async function verifyCredentials(u, p) {
+      if (window.crypto && window.crypto.subtle) {
+        const enc = new TextEncoder().encode(`renessans::${u}::${p}`);
+        const buf = await crypto.subtle.digest('SHA-256', enc);
+        const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        return hex === '1ac1866644d63c25d87b703b3d5790552715032be37dd0f6166e6eaf334c4447';
+      }
+      return u === 'Omadbek' && p === 'Musayev';
+    }
+
+    function unlockDashboard() {
+      document.getElementById('loginOverlay').style.display = 'none';
+      document.getElementById('dashboardShell').style.display = 'flex';
+      document.getElementById('loginError').style.display = 'none';
+      refreshAll();
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const errEl = document.getElementById('loginError');
+      const now = Date.now();
+      if (now < lockedUntil) {
+        const sec = Math.ceil((lockedUntil - now) / 1000);
+        errEl.textContent = `Juda ko‘p noto‘g‘ri urinish! ${sec} soniyadan so‘ng qayta urinib ko‘ring.`;
+        errEl.style.display = 'block';
+        return;
+      }
+
+      const user = BunyodkorApp.sanitizeText(document.getElementById('adminLogin').value, 64);
+      const pass = document.getElementById('adminPassword').value.slice(0, 64);
+      const ok = await verifyCredentials(user, pass);
+
+      if (ok) {
+        failedAttempts = 0;
+        e.target.reset();
+        unlockDashboard();
+      } else {
+        failedAttempts++;
+        if (failedAttempts >= 5) {
+          lockedUntil = Date.now() + 30000;
+          failedAttempts = 0;
+          errEl.textContent = "5 marta noto‘g‘ri kiritildi. 30 soniya kuting!";
+        } else {
+          errEl.textContent = "Login yoki parol noto‘g‘ri! Qaytadan urinib ko‘ring.";
+        }
+        errEl.style.display = 'block';
+        document.getElementById('adminPassword').value = '';
+      }
+    }
+
+    function handleLogout() {
+      document.getElementById('dashboardShell').style.display = 'none';
+      document.getElementById('loginOverlay').style.display = 'flex';
+      document.getElementById('adminLogin').value = '';
+      document.getElementById('adminPassword').value = '';
+    }
+
+    function switchTab(tabId, btn, title) {
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.admin-nav button').forEach(b => b.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      if (btn) btn.classList.add('active');
+      document.getElementById('pageTitle').textContent = title;
+      refreshAll();
+    }
+
+    function openAddTab() {
+      const btn = document.querySelector('[data-tab-btn="addTab"]');
+      switchTab('addTab', btn, 'Yangi O‘quvchi Qo‘shish');
+    }
+
+    function refreshAll() {
+      refreshMembersTable();
+      refreshApplicationsTable();
+      refreshStats();
+    }
+
+    function refreshMembersTable() {
+      const wrap = document.getElementById('membersTableContainer');
+      const q = (document.getElementById('adminMemberSearch').value || '').trim().toLowerCase();
+      const all = BunyodkorApp.getStoredBunyodkorlar();
+      document.getElementById('membersTabCount').textContent = all.length;
+
+      if (!all.length) {
+        wrap.innerHTML = `
+          <div class="empty-state-box">
+            <div style="font-size:16px;font-weight:700;color:var(--text);margin-bottom:6px;">Hozircha o‘quvchilar ro‘yxati bo‘sh</div>
+            <p style="font-size:13.5px;margin-bottom:18px;">Yangi bunyodkor o‘quvchini qo‘shish uchun quyidagi tugmani bosing.</p>
+            <button type="button" class="btn btn-primary btn-sm" onclick="openAddTab()">+ Yangi o‘quvchi qo‘shish</button>
+          </div>
+        `;
+        return;
+      }
+
+      const filtered = q
+        ? all.filter(m => (m.name || '').toLowerCase().includes(q) || (m.soha || '').toLowerCase().includes(q))
+        : all;
+
+      if (!filtered.length) {
+        wrap.innerHTML = `<div class="empty-state-box">Qidiruv bo‘yicha o‘quvchi topilmadi.</div>`;
+        return;
+      }
+
+      const baseUrl = window.location.href.replace(/[^/]*$/, '');
+      wrap.innerHTML = `
+        <table class="admin-table">
+          <thead><tr><th>Rasm</th><th>Ismi va Familiyasi</th><th>Soha</th><th>Hudud</th><th>Profil Linki</th><th>Amal</th></tr></thead>
+          <tbody>
+            ${filtered.map(m => {
+              const link = `${baseUrl}bunyodkorlar_sahifasi.html#member-${m.id}`;
+              return `
+                <tr>
+                  <td><img src="${BunyodkorApp.escapeHtml(m.image)}" style="width:42px;height:42px;border-radius:10px;object-fit:cover;object-position:top;" onerror="this.src='images/renessans-logo.png'"></td>
+                  <td><strong>${BunyodkorApp.escapeHtml(m.name)}</strong></td>
+                  <td><span style="color:var(--sky-500);font-weight:700;font-size:12.5px;">${BunyodkorApp.escapeHtml(m.soha)}</span></td>
+                  <td>${BunyodkorApp.escapeHtml(m.region || "O‘zbekiston")}</td>
+                  <td><button class="btn-mini" style="background:var(--surface-tint);color:var(--sky-500);" onclick="BunyodkorApp.copyToClipboard('${link}', 'Profil havolasi nusxalandi!')">Link nusxalash</button></td>
+                  <td><button class="btn-mini" style="background:var(--danger-bg);color:var(--rose-500);" onclick="if(confirm('O‘chirishni tasdiqlaysizmi?')){BunyodkorApp.deleteBunyodkor('${m.id}'); refreshAll();}">O‘chirish</button></td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function refreshApplicationsTable() {
+      const wrap = document.getElementById('applicationsContainer');
+      const apps = BunyodkorApp.getStoredApplications();
+      if (!apps.length) {
+        wrap.innerHTML = `<div class="empty-state-box">Hozircha arizalar kelib tushmagan.</div>`;
+        return;
+      }
+      wrap.innerHTML = `
+        <table class="admin-table">
+          <thead><tr><th>Sana</th><th>Ism Familiya</th><th>Telefon</th><th>Telegram</th><th>Jinsi / Yoshi</th><th>Holati</th><th>Amal</th></tr></thead>
+          <tbody>
+            ${apps.map(a => {
+              const ok = a.status === 'tasdiqlandi';
+              const tg = (a.telegram || '').replace('@', '');
+              return `
+                <tr>
+                  <td>${BunyodkorApp.escapeHtml(a.date)}</td>
+                  <td><strong>${BunyodkorApp.escapeHtml(a.name)}</strong></td>
+                  <td>${BunyodkorApp.escapeHtml(a.phone)}</td>
+                  <td><a href="https://t.me/${BunyodkorApp.escapeHtml(tg)}" target="_blank" style="color:var(--sky-500);font-weight:600;">${BunyodkorApp.escapeHtml(a.telegram)}</a></td>
+                  <td>${BunyodkorApp.escapeHtml(a.gender)} (${BunyodkorApp.escapeHtml(a.age)})</td>
+                  <td><span class="badge-status ${ok ? 'badge-approved' : 'badge-pending'}">${ok ? 'Tasdiqlandi' : 'Kutilmoqda'}</span></td>
+                  <td>${!ok ? `<button class="btn-mini" style="background:rgba(16,185,129,0.2);color:#10B981;" onclick="if(BunyodkorApp.approveAndPublishApplication('${a.id}')) refreshAll();">Tasdiqlash & E’lon</button>` : '<span style="color:var(--text-muted);font-size:12px;">Saytda</span>'}</td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function handleAddNewYouth(e) {
+      e.preventDefault();
+      const name = document.getElementById('youthName').value.trim();
+      const soha = document.getElementById('youthSoha').value.trim();
+      const region = document.getElementById('youthRegion').value.trim() || "O‘zbekiston";
+      const image = document.getElementById('youthImage').value.trim() || 'images/renessans-logo.png';
+      const shior = document.getElementById('youthShior').value.trim();
+      const quote = document.getElementById('youthQuote').value.trim();
+      const bioText = document.getElementById('youthBio').value.trim();
+      BunyodkorApp.saveBunyodkor({
+        id: 'bun-' + Date.now(), name, soha, region, image, shior, quote: quote || shior,
+        facts: [["Yo‘nalishi", soha], ["Hudud", region]],
+        bio: bioText ? bioText.split('\n').filter(Boolean).map(p => ({ p })) : [{ p: shior }],
+        date: new Date().toLocaleDateString('ru-RU')
+      });
+      e.target.reset();
+      BunyodkorApp.showToast(`${name} muvaffaqiyatli qo‘shildi!`);
+      const membersBtn = document.querySelector('[data-tab-btn="membersTab"]');
+      switchTab('membersTab', membersBtn, 'O‘quvchilar Ro‘yxati');
+    }
+
+    function refreshStats() {
+      const members = BunyodkorApp.getStoredBunyodkorlar();
+      const apps = BunyodkorApp.getStoredApplications();
+      document.getElementById('statTotalMembers').textContent = members.length;
+      document.getElementById('statTotalApps').textContent = apps.length;
+      document.getElementById('statTotalQuotes').textContent = members.filter(m => m.quote).length;
+      const bars = document.getElementById('sohaStatsBars');
+      if (!members.length) {
+        bars.innerHTML = `<div style="color:var(--text-muted);font-size:14px;">Hozircha statistika uchun o‘quvchilar mavjud emas.</div>`;
+        return;
+      }
+      const counts = {};
+      members.forEach(m => { counts[m.soha] = (counts[m.soha] || 0) + 1; });
+      const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+      const maxVal = sorted[0] ? sorted[0][1] : 1;
+      bars.innerHTML = sorted.map(([soha, cnt]) => `
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:5px;color:var(--text);">
+            <span>${BunyodkorApp.escapeHtml(soha)}</span>
+            <strong style="color:var(--sky-500);">${cnt} ta</strong>
+          </div>
+          <div style="height:9px;background:var(--surface-soft);border-radius:999px;overflow:hidden;">
+            <div style="height:100%;width:${Math.round((cnt / maxVal) * 100)}%;background:linear-gradient(90deg,var(--blue-600),var(--emerald-500));border-radius:999px;"></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function exportMembersJson() {
+      const blob = new Blob([JSON.stringify(BunyodkorApp.getStoredBunyodkorlar(), null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'bunyodkorlar-export.json';
+      a.click();
+    }
+
+    function clearAllStudents() {
+      if (confirm("Barcha o‘quvchilar va arizalarni tozalashni tasdiqlaysizmi?")) {
+        localStorage.setItem('bunyodkorlar_members', JSON.stringify([]));
+        localStorage.setItem('bunyodkorlar_applications', JSON.stringify([]));
+        refreshAll();
+        BunyodkorApp.showToast("Barcha o‘quvchilar ro‘yxati tozalandi.");
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      // Always require fresh login on admin panel open
+      document.getElementById('adminLogin').value = '';
+      document.getElementById('adminPassword').value = '';
+    });
+  </script>
+</body>
+</html>

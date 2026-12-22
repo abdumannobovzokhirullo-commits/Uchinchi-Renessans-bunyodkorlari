@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bunyodkorlar Online Jurnali — 1-son | O‘zbekiston Bunyodkorlari</title>
+  <meta name="description" content="Bunyodkorlar Online Jurnali 1-soni — O‘zbekistonning eng faol va iqtidorli yoshlari haqidagi tanlangan tahririyat nashri.">
+  <link rel="icon" type="image/png" href="images/renessans-logo.png">
+  <script>(function(){var t=localStorage.getItem('uzb_theme')||'light';document.documentElement.setAttribute('data-theme',t);document.documentElement.classList.toggle('dark',t==='dark');})();</script>
+  <link rel="stylesheet" href="css/design-system.css">
+</head>
+<body id="top">
+  <div id="siteHeaderMount"></div>
+
+  <main>
+    <section class="page-hero bg-dots">
+      <div class="container">
+        <div class="bento-card bento-card--dark" style="padding:44px;border-radius:var(--r-xl);">
+          <div class="split-grid">
+            <div>
+              <span class="eyebrow eyebrow--dark">Rasmiy Elektron Nashr • 1-Son • 2026</span>
+              <h1 class="page-hero-title" style="color:#FFFFFF;margin-top:16px;">
+                Bunyodkorlar <span class="gradient-text">Online Jurnali</span>
+              </h1>
+              <p style="color:#CBD5E1;font-size:15.5px;line-height:1.78;margin-bottom:26px;">
+                Ushbu birinchi sonda O‘zbekistonning ilm-fan, IT, volontyorlik, siyosat, sport va ijod yo‘nalishlarida yuksak marralarni zabt etayotgan eng yorqin yosh qahramonlarining to‘liq maqolalari jamlangan.
+              </p>
+              <div style="display:flex;gap:12px;flex-wrap:wrap;">
+                <a href="#son-maqolalari" class="btn btn-primary">Son maqolalarini o‘qish &darr;</a>
+                <a href="https://t.me/bunyodkor_cv" target="_blank" rel="noopener" class="btn btn-glass">Telegram kanalga o‘tish</a>
+              </div>
+            </div>
+
+            <div class="mag-stage" style="padding:10px;">
+              <div class="mag-book mag-book--lg tilt-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <span style="font-family:var(--font-mono);font-size:11px;color:#38BDF8;letter-spacing:0.12em;">№ 01 • 2026</span>
+                  <span style="font-family:var(--font-mono);font-size:10px;color:#34D399;">O‘zBYE</span>
+                </div>
+                <div style="text-align:center;">
+                  <div class="mag-uzb-emblem" style="width:128px;height:128px;">
+                    <img src="images/renessans-logo.png" alt="Humo gerbi" style="width:66px;height:66px;">
+                  </div>
+                  <div style="font-family:var(--font-display);font-size:21px;font-weight:700;line-height:1.15;">BUNYODKOR<br><span style="color:#38BDF8;">ONLINE JURNALI</span></div>
+                  <div style="font-size:11px;color:#CBD5E1;margin-top:8px;">Yangi O‘zbekiston iqtidorlari maxsus soni</div>
+                </div>
+                <div style="font-size:11px;color:#94A3B8;display:flex;justify-content:space-between;border-top:1px solid rgba(255,255,255,0.16);padding-top:10px;">
+                  <span>bunyodkorlar.uz</span>
+                  <span style="color:#34D399;font-weight:700;">1-SON</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="son-maqolalari">
+      <div class="container">
+        <div class="directory-header">
+          <div>
+            <span class="eyebrow">1-Son Mundarijasi</span>
+            <h2 class="section-title" style="margin-top:12px;">Tanlangan <span class="gradient-text">qahramonlar</span> sahifasi</h2>
+            <p class="section-lead" style="margin-top:8px;">
+              Istalgan qahramon ustiga bosib, jurnal uslubidagi to‘liq biografik maqolani o‘qishingiz mumkin.
+            </p>
+          </div>
+          <a href="bunyodkorlar_sahifasi.html" class="btn btn-dark btn-sm">Barcha 187+ maqola &rarr;</a>
+        </div>
+
+        <div class="members-grid" id="journalFeaturedGrid"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="siteFooterMount"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/effects.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/bunyodkor-ai.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const members = BunyodkorApp.getStoredBunyodkorlar();
+      const seenFields = new Set();
+      const picks = [];
+      for (const m of members) {
+        if (!seenFields.has(m.soha) && picks.length < 12) {
+          seenFields.add(m.soha);
+          picks.push(m);
+        }
+      }
+      for (const m of members) {
+        if (picks.length >= 12) break;
+        if (!picks.includes(m)) picks.push(m);
+      }
+
+      const jGrid = document.getElementById('journalFeaturedGrid');
+      if (!picks.length) {
+        jGrid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:52px 20px;border:1.5px dashed var(--border-strong);border-radius:var(--r-lg);color:var(--text-muted);background:var(--surface);">Hozircha o‘quvchilar ro‘yxati bo‘sh. Yangi bunyodkorlar qo‘shilishi bilan ularning maqolalari shu yerda ko‘rinadi.</div>`;
+        return;
+      }
+      jGrid.innerHTML = picks.map((m, idx) => `
+        <article class="youth-card" onclick="BunyodkorApp.openMemberModal('${BunyodkorApp.escapeHtml(m.id)}')">
+          <div class="youth-card-media">
+            <img src="${BunyodkorApp.escapeHtml(m.image)}" alt="${BunyodkorApp.escapeHtml(m.name)}" loading="lazy" onerror="this.src='images/renessans-logo.png'">
+            <span class="card-num-badge">1-SON • № ${String(idx + 1).padStart(2, '0')}</span>
+            <span class="card-soha-badge">${BunyodkorApp.escapeHtml(m.soha)}</span>
+            <span class="card-region-tag">● ${BunyodkorApp.escapeHtml(m.region)}</span>
+          </div>
+          <div class="youth-card-body">
+            <h3 class="youth-card-name">${BunyodkorApp.escapeHtml(m.name)}</h3>
+            <p class="youth-card-shior">${BunyodkorApp.escapeHtml(m.shior)}</p>
+            <div class="youth-card-footer">
+              <span class="youth-card-date">${BunyodkorApp.escapeHtml(m.date)}</span>
+              <span class="youth-card-cta">Maqolani o‘qish &rarr;</span>
+            </div>
+          </div>
+        </article>
+      `).join('');
+    });
+  </script>
+</body>
+</html>

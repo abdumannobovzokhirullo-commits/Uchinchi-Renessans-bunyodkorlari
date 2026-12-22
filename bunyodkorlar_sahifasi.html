@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Yoshlarimiz | «Uchinchi Renessans bunyodkorlari» ensiklopediyasi</title>
+  <meta name="description" content="«Uchinchi Renessans bunyodkorlari» ensiklopediyasining to‘liq katalogi — barcha soha va hududlar bo‘yicha bunyodkor yoshlar biografiyasi.">
+  <link rel="icon" type="image/png" href="images/renessans-logo.png">
+  <script>(function(){var t=localStorage.getItem('uzb_theme')||'light';document.documentElement.setAttribute('data-theme',t);document.documentElement.classList.toggle('dark',t==='dark');})();</script>
+  <link rel="stylesheet" href="css/design-system.css">
+</head>
+<body id="top">
+  <div id="siteHeaderMount"></div>
+
+  <main>
+    <section class="page-hero bg-dots">
+      <div class="container">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;">
+          <div>
+            <span class="eyebrow"><span class="live-dot"></span> «Uchinchi Renessans bunyodkorlari» Katalogi</span>
+            <h1 class="page-hero-title">O‘zbekistonning <span class="gradient-text">Bunyodkor Yoshlari</span></h1>
+            <p class="section-lead">
+              Ilm-fan, IT, sport, volontyorlik, siyosat, tibbiyot, huquq va san’at sohalarida yurt ravnaqiga hissa qo‘shayotgan iqtidorli yoshlarimizning to‘liq biografik katalogi.
+            </p>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <a href="ariza-qoldrish.html" class="btn btn-primary btn-sm">Ariza qoldirish &rarr;</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="filter-dock">
+          <div class="filter-top-row">
+            <div class="search-field">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input type="text" id="directorySearch" maxlength="120" placeholder="Ism, familiya, yo‘nalish yoki yutuq bo‘yicha qidiring...">
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <select id="regionFilter" class="filter-select" aria-label="Hudud bo‘yicha filtrlash">
+                <option value="all">Barcha hududlar</option>
+              </select>
+              <button type="button" class="pill-btn active" data-view-btn="grid" onclick="BunyodkorApp.toggleViewMode('grid')">Kartalar</button>
+              <button type="button" class="pill-btn" data-view-btn="list" onclick="BunyodkorApp.toggleViewMode('list')">Ro‘yxat</button>
+              <div class="results-counter" id="resultsCounter">Yuklanmoqda...</div>
+            </div>
+          </div>
+          <div class="category-pills" id="categoryPills"></div>
+        </div>
+
+        <div class="members-grid" id="bunyodkorlarGrid"></div>
+
+        <div class="directory-footer-cta" id="directoryFooterCta"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="siteFooterMount"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/effects.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/bunyodkor-ai.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      BunyodkorApp.initDirectory({ fullPage: true, initialLimit: 24 });
+    });
+  </script>
+</body>
+</html>
