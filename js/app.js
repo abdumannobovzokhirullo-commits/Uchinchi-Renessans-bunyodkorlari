@@ -11,7 +11,7 @@
 
   const CATEGORIES = [
     { key: 'all', label: 'Barchasi' },
-    { key: "Ta'lim", label: "Ta'lim" },
+    { key: "Ta'lim", label: "Ta’lim" },
     { key: 'IT', label: 'IT va Startap' },
     { key: 'Sport', label: 'Sport' },
     { key: 'Valantyorlik', label: 'Volontyorlik' },
@@ -19,7 +19,7 @@
     { key: 'OAV', label: 'OAV va Media' },
     { key: 'Tibbiyot', label: 'Tibbiyot' },
     { key: 'Huquq', label: 'Huquq' },
-    { key: "San'at", label: "San'at" },
+    { key: "San'at", label: "San’at" },
     { key: 'Tashkilot', label: 'Tashkilot' },
     { key: 'Harbiy', label: 'Harbiy' }
   ];
@@ -341,13 +341,13 @@
               </div>
 
               <div>
-                <div class="footer-col-title">Yangiliklarga a'zo bo‘ling</div>
+                <div class="footer-col-title">Yangiliklarga a’zo bo‘ling</div>
                 <p style="font-size:13.5px;color:#94A3B8;line-height:1.6;">
                   Eng so‘nggi yangiliklar va muvaffaqiyat hikoyalaridan xabardor bo‘ling.
                 </p>
                 <form class="footer-newsletter-form" onsubmit="event.preventDefault(); BunyodkorApp.subscribeNewsletter(this);">
                   <input type="text" maxlength="100" placeholder="Email yoki @telegram" required>
-                  <button type="submit" class="btn btn-primary btn-sm">A'zo bo‘lish</button>
+                  <button type="submit" class="btn btn-primary btn-sm">A’zo bo‘lish</button>
                 </form>
               </div>
             </div>
