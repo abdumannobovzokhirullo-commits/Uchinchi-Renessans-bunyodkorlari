@@ -153,6 +153,52 @@ html.theme-anim * {
   transition: background-color 0.35s ease, color 0.3s ease, border-color 0.35s ease !important;
 }
 
+/* Smooth View Transition circular theme reveal */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+.theme-icon-btn {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  border: 1.5px solid var(--border-strong);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: border-color 0.22s ease, color 0.22s ease, transform 0.22s ease, background 0.22s ease;
+}
+.theme-icon-btn:hover {
+  border-color: var(--gold-500);
+  color: var(--gold-500);
+  transform: scale(1.06);
+}
+[data-theme="dark"] .theme-icon-btn {
+  color: var(--gold-400);
+  border-color: rgba(235, 196, 110, 0.35);
+}
+.theme-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.theme-ico-spin {
+  animation: themeIconMorph 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes themeIconMorph {
+  0% { transform: rotate(-90deg) scale(0.7); opacity: 0.4; }
+  100% { transform: rotate(0deg) scale(1); opacity: 1; }
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;

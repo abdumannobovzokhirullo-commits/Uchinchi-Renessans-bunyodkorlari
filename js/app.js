@@ -9,6 +9,12 @@
   const CURRENT_DATA_VER = 'v4-clean-empty';
   const FALLBACK_IMG = 'images/renessans-logo.png';
 
+  const REGIONS = [
+    'Toshkent', 'Toshkent vil.', 'Samarqand', 'Andijon', 'Farg‘ona', 'Namangan',
+    'Buxoro', 'Navoiy', 'Qashqadaryo', 'Surxondaryo', 'Jizzax', 'Sirdaryo',
+    'Xorazm', 'Qoraqalpog‘iston'
+  ];
+
   const CATEGORIES = [
     { key: 'all', label: 'Barchasi' },
     { key: "Ta'lim", label: "Ta’lim" },
@@ -107,17 +113,73 @@
     }
   }
 
+  function getAdminToken() {
+    try { return sessionStorage.getItem('uzb_admin_token') || ''; } catch (_) { return ''; }
+  }
+  function setAdminToken(tok) {
+    try {
+      if (tok) sessionStorage.setItem('uzb_admin_token', tok);
+      else sessionStorage.removeItem('uzb_admin_token');
+    } catch (_) {}
+  }
+
+  function mergeById(primary, secondary) {
+    const map = new Map();
+    [...(Array.isArray(primary) ? primary : []), ...(Array.isArray(secondary) ? secondary : [])].forEach(item => {
+      if (item && item.id && !map.has(item.id)) map.set(item.id, item);
+    });
+    return Array.from(map.values());
+  }
+
+  async function syncMembersFromCloud() {
+    try {
+      const res = await fetch('/api/members', { cache: 'no-store' });
+      if (!res.ok) return { mode: 'local', items: getStoredBunyodkorlar() };
+      const data = await res.json();
+      if (data && data.mode === 'cloud' && Array.isArray(data.items)) {
+        localStorage.setItem(STORAGE_KEY_MEMBERS, JSON.stringify(data.items));
+        localStorage.setItem(DATA_VERSION_KEY, CURRENT_DATA_VER);
+        return { mode: 'cloud', items: data.items };
+      }
+      return { mode: 'local', items: getStoredBunyodkorlar() };
+    } catch (_) {
+      return { mode: 'local', items: getStoredBunyodkorlar() };
+    }
+  }
+
+  async function syncApplicationsFromCloud(token) {
+    const tok = token || getAdminToken();
+    if (!tok) return { mode: 'local', items: getStoredApplications() };
+    try {
+      const res = await fetch('/api/applications', {
+        headers: { Authorization: 'Bearer ' + tok },
+        cache: 'no-store'
+      });
+      if (!res.ok) return { mode: 'local', items: getStoredApplications() };
+      const data = await res.json();
+      if (data && data.mode === 'cloud' && Array.isArray(data.items)) {
+        const merged = mergeById(data.items, getStoredApplications());
+        localStorage.setItem(STORAGE_KEY_APPS, JSON.stringify(merged));
+        localStorage.setItem(DATA_VERSION_KEY, CURRENT_DATA_VER);
+        return { mode: 'cloud', items: merged };
+      }
+      return { mode: 'local', items: getStoredApplications() };
+    } catch (_) {
+      return { mode: 'local', items: getStoredApplications() };
+    }
+  }
+
   function saveBunyodkor(newMember) {
     const members = getStoredBunyodkorlar();
     const safeBio = Array.isArray(newMember.bio)
       ? newMember.bio.slice(0, 20).map(b => b.h ? { h: sanitizeText(b.h, 160) } : { p: sanitizeText(b.p, 1500) })
-      : [{ p: sanitizeText(newMember.bio, 1500) || "«Uchinchi Renessans bunyodkorlari» ensiklopediyasi a'zosi." }];
+      : [{ p: sanitizeText(newMember.bio, 1500) || "«Uchinchi Renessans bunyodkorlari» ensiklopediyasi a’zosi." }];
     const enriched = {
       num: members.length + 1,
       id: 'bun-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
-      name: sanitizeText(newMember.name, 120) || "Noma'lum",
+      name: sanitizeText(newMember.name, 120) || "Noma’lum",
       soha: sanitizeText(newMember.soha, 60) || "Ta'lim",
-      region: sanitizeText(newMember.region, 60) || "O‘zbekiston",
+      region: sanitizeText(newMember.region, 60) || "Toshkent",
       shior: sanitizeText(newMember.shior, 260),
       quote: sanitizeText(newMember.quote, 260),
       image: sanitizeUrl(newMember.image, FALLBACK_IMG),
@@ -129,12 +191,29 @@
     };
     members.unshift(enriched);
     localStorage.setItem(STORAGE_KEY_MEMBERS, JSON.stringify(members));
+
+    const tok = getAdminToken();
+    if (tok) {
+      fetch('/api/members', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+        body: JSON.stringify({ member: enriched })
+      }).catch(() => {});
+    }
     return enriched;
   }
 
   function deleteBunyodkor(id) {
     const members = getStoredBunyodkorlar().filter(m => m.id !== id);
     localStorage.setItem(STORAGE_KEY_MEMBERS, JSON.stringify(members));
+    const tok = getAdminToken();
+    if (tok) {
+      fetch('/api/members', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+        body: JSON.stringify({ id })
+      }).catch(() => {});
+    }
   }
 
   function getStoredApplications() {
@@ -154,10 +233,12 @@
   function saveApplication(appData) {
     const apps = getStoredApplications();
     const safeApp = {
-      id: 'app-' + Date.now(),
+      id: 'app-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
       name: sanitizeText(appData.name, 120),
       phone: sanitizeText(appData.phone, 40),
       telegram: sanitizeText(appData.telegram, 80),
+      region: sanitizeText(appData.region, 60) || 'Toshkent',
+      soha: sanitizeText(appData.soha, 60) || "Ta'lim",
       gender: sanitizeText(appData.gender, 20),
       age: sanitizeText(appData.age, 20),
       promo: sanitizeText(appData.promo, 40).toUpperCase(),
@@ -166,6 +247,12 @@
     };
     apps.unshift(safeApp);
     localStorage.setItem(STORAGE_KEY_APPS, JSON.stringify(apps));
+
+    fetch('/api/applications', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(safeApp)
+    }).catch(() => {});
     return safeApp;
   }
 
@@ -175,6 +262,14 @@
     if (found) {
       found.status = status;
       localStorage.setItem(STORAGE_KEY_APPS, JSON.stringify(apps));
+    }
+    const tok = getAdminToken();
+    if (tok) {
+      fetch('/api/applications', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+        body: JSON.stringify({ id: appId, status })
+      }).catch(() => {});
     }
   }
 
@@ -255,9 +350,8 @@
             </nav>
 
             <div class="header-actions">
-              <button class="ctrl-pill-btn" type="button" data-theme-toggle aria-pressed="false" onclick="window.UzbEffects && window.UzbEffects.toggleTheme()" title="Qora rejimga o‘tish">
-                <span class="theme-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></span>
-                <span class="theme-lbl">Qora</span>
+              <button class="theme-icon-btn" type="button" data-theme-toggle aria-pressed="false" onclick="window.UzbEffects && window.UzbEffects.toggleTheme(event)" title="Tungi rejim">
+                <span class="theme-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></span>
               </button>
               <a href="ariza-qoldrish.html" class="btn btn-primary btn-sm">Ariza qoldirish</a>
               <button class="burger-btn" type="button" onclick="BunyodkorApp.toggleDrawer(true)" aria-label="Menyu">
@@ -285,10 +379,9 @@
             <a href="ariza-qoldrish.html" style="color:var(--blue-500);">Ariza qoldirish <span>&rarr;</span></a>
             <a href="page134230603.html">Ommaviy oferta <span>&rarr;</span></a>
           </div>
-          <div style="margin-top:auto;padding-top:20px;border-top:1px solid var(--border);display:flex;gap:10px;">
-            <button class="ctrl-pill-btn" style="flex:1;justify-content:center;padding:12px;" type="button" data-theme-toggle onclick="window.UzbEffects && window.UzbEffects.toggleTheme()">
+          <div style="margin-top:auto;padding-top:20px;border-top:1px solid var(--border);display:flex;justify-content:center;">
+            <button class="theme-icon-btn" style="width:48px;height:48px;" type="button" data-theme-toggle onclick="window.UzbEffects && window.UzbEffects.toggleTheme(event)" title="Rejimni almashtirish">
               <span class="theme-ico"></span>
-              <span class="theme-lbl">Qora</span>
             </button>
           </div>
         </div>
@@ -313,9 +406,8 @@
                   «Uchinchi Renessans bunyodkorlari» — O‘zbekistonning iqtidorli, izlanuvchan va faol yoshlarining hayoti, ta’limi, loyihalari hamda yutuqlarini yoritib boruvchi onlayn ensiklopediya.
                 </p>
                 <div class="social-row">
-                  <a href="https://t.me/bunyodkor_cv" target="_blank" rel="noopener" class="social-btn">Telegram</a>
+                  <a href="https://t.me/bunyodkor_cv" target="_blank" rel="noopener" class="social-btn">Telegram kanalimiz</a>
                   <a href="https://www.instagram.com/bunyodkor_cv" target="_blank" rel="noopener" class="social-btn">Instagram</a>
-                  <a href="admin.html" class="social-btn">Admin Panel</a>
                 </div>
               </div>
 
@@ -353,7 +445,7 @@
             </div>
 
             <div class="footer-bottom">
-              <div>&copy; 2026 <strong>«Uchinchi Renessans bunyodkorlari» ensiklopediyasi</strong> (bunyodkorlar.uz). Barcha huquqlar himoyalangan.</div>
+              <div><span id="secretAdminTrigger" style="cursor:default;user-select:none;">&copy; 2026</span> <strong>«Uchinchi Renessans bunyodkorlari» ensiklopediyasi</strong> (bunyodkorlar.uz). Barcha huquqlar himoyalangan.</div>
               <a href="#top" style="color:var(--sky-400);font-weight:700;">Yuqoriga qaytish &uarr;</a>
             </div>
           </div>
@@ -774,18 +866,51 @@
     els.forEach(el => io.observe(el));
   }
 
+  function initHiddenAdminTrigger() {
+    let taps = 0;
+    let timer = null;
+    const trigger = document.getElementById('secretAdminTrigger');
+    if (trigger) {
+      trigger.addEventListener('click', () => {
+        taps++;
+        clearTimeout(timer);
+        if (taps >= 5) {
+          taps = 0;
+          window.location.href = 'admin.html';
+          return;
+        }
+        timer = setTimeout(() => { taps = 0; }, 2500);
+      });
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.ctrlKey && e.shiftKey && (e.key === 'A' || e.key === 'a')) {
+        e.preventDefault();
+        window.location.href = 'admin.html';
+      }
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     renderSharedChrome();
+    initHiddenAdminTrigger();
     initScrollReveal();
     if (window.UzbEffects) {
       window.UzbEffects.initFairyLights();
       window.UzbEffects.updateThemeButtons(window.UzbEffects.getTheme());
     }
+    // Pull latest published members from cloud if connected
+    syncMembersFromCloud().then(res => {
+      if (res && res.mode === 'cloud' && typeof window._onCloudMembersSynced === 'function') {
+        window._onCloudMembersSynced(res.items);
+      }
+    });
   });
 
   window.BunyodkorApp = {
+    REGIONS, CATEGORIES,
     getStoredBunyodkorlar, saveBunyodkor, deleteBunyodkor,
     getStoredApplications, saveApplication, updateApplicationStatus, approveAndPublishApplication,
+    syncMembersFromCloud, syncApplicationsFromCloud, getAdminToken, setAdminToken,
     initDirectory, initQuotesPage, openMemberModal, closeMemberModal, openRandomMember,
     openSpotlight, closeSpotlight, toggleDrawer, toggleViewMode, loadMore,
     showToast, copyToClipboard, subscribeNewsletter, escapeHtml, sanitizeText, sanitizeUrl

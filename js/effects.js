@@ -38,22 +38,52 @@
     updateThemeButtons(t);
   }
 
-  function toggleTheme() {
-    applyTheme(currentTheme() === 'dark' ? 'light' : 'dark');
+  function toggleTheme(ev) {
+    const next = currentTheme() === 'dark' ? 'light' : 'dark';
+    const btn = ev && ev.currentTarget ? ev.currentTarget : document.querySelector('[data-theme-toggle]');
+
+    // Subtle icon spin feedback
+    document.querySelectorAll('[data-theme-toggle] .theme-ico').forEach(ico => {
+      ico.classList.remove('theme-ico-spin');
+      void ico.offsetWidth;
+      ico.classList.add('theme-ico-spin');
+    });
+
+    // Smooth View Transitions radial reveal from toggle button (graceful fallback if unsupported)
+    if (!reduceMotion && typeof document.startViewTransition === 'function') {
+      let x = window.innerWidth - 60;
+      let y = 36;
+      if (btn && btn.getBoundingClientRect) {
+        const r = btn.getBoundingClientRect();
+        x = r.left + r.width / 2;
+        y = r.top + r.height / 2;
+      }
+      const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+      const vt = document.startViewTransition(() => applyTheme(next));
+      vt.ready.then(() => {
+        document.documentElement.animate(
+          { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`] },
+          { duration: 480, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', pseudoElement: '::view-transition-new(root)' }
+        );
+      }).catch(() => {});
+    } else {
+      root.classList.add('theme-anim');
+      applyTheme(next);
+      setTimeout(() => root.classList.remove('theme-anim'), 380);
+    }
   }
 
-  const MOON_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
-  const SUN_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+  const MOON_SVG = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+  const SUN_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
 
   function updateThemeButtons(theme) {
     const isDark = (theme || currentTheme()) === 'dark';
     document.querySelectorAll('[data-theme-toggle]').forEach(btn => {
       btn.setAttribute('aria-pressed', String(isDark));
-      btn.setAttribute('title', isDark ? 'Oq rejimga o‘tish' : 'Qora rejimga o‘tish');
+      btn.setAttribute('aria-label', isDark ? 'Kunduzgi rejim' : 'Tungi rejim');
+      btn.setAttribute('title', isDark ? 'Kunduzgi rejim' : 'Tungi rejim');
       const icon = btn.querySelector('.theme-ico');
-      const label = btn.querySelector('.theme-lbl');
       if (icon) icon.innerHTML = isDark ? SUN_SVG : MOON_SVG;
-      if (label) label.textContent = isDark ? 'Oq' : 'Qora';
     });
   }
 
