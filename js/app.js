@@ -406,7 +406,7 @@
                   «Uchinchi Renessans bunyodkorlari» — O‘zbekistonning iqtidorli, izlanuvchan va faol yoshlarining hayoti, ta’limi, loyihalari hamda yutuqlarini yoritib boruvchi onlayn ensiklopediya.
                 </p>
                 <div class="social-row">
-                  <a href="https://t.me/bunyodkor_cv" target="_blank" rel="noopener" class="social-btn">Telegram kanalimiz</a>
+                  <a href="https://t.me/+55l1v9p7uVUwZjky" target="_blank" rel="noopener" class="social-btn">Telegram</a>
                   <a href="https://www.instagram.com/bunyodkor_cv" target="_blank" rel="noopener" class="social-btn">Instagram</a>
                 </div>
               </div>
@@ -446,7 +446,12 @@
 
             <div class="footer-bottom">
               <div><span id="secretAdminTrigger" style="cursor:default;user-select:none;">&copy; 2026</span> <strong>«Uchinchi Renessans bunyodkorlari» ensiklopediyasi</strong> (bunyodkorlar.uz). Barcha huquqlar himoyalangan.</div>
-              <a href="#top" style="color:var(--sky-400);font-weight:700;">Yuqoriga qaytish &uarr;</a>
+              <div style="display:flex;align-items:center;gap:12px;">
+                <a href="#top" style="color:var(--sky-400);font-weight:700;">Yuqoriga qaytish &uarr;</a>
+                <a href="admin.html" class="footer-admin-stealth" aria-label="Boshqaruv" title="Boshqaruv">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                </a>
+              </div>
             </div>
           </div>
         </footer>
@@ -890,8 +895,35 @@
     });
   }
 
+  function initSmartHeader() {
+    const header = document.getElementById('mainHeader');
+    if (!header) return;
+    let lastY = window.scrollY || 0;
+    let ticking = false;
+
+    window.addEventListener('scroll', () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        const y = window.scrollY || 0;
+        const delta = y - lastY;
+        header.classList.toggle('scrolled', y > 24);
+        if (y <= 90) {
+          header.classList.remove('header-hidden');
+        } else if (delta > 6) {
+          header.classList.add('header-hidden');
+        } else if (delta < -4) {
+          header.classList.remove('header-hidden');
+        }
+        lastY = y;
+        ticking = false;
+      });
+    }, { passive: true });
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     renderSharedChrome();
+    initSmartHeader();
     initHiddenAdminTrigger();
     initScrollReveal();
     if (window.UzbEffects) {

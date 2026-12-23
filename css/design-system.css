@@ -220,7 +220,7 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  overflow-x: hidden;
+  overflow-x: clip;
   background:
     radial-gradient(ellipse 65% 40% at 12% 0%, var(--bg-glow-1), transparent 60%),
     radial-gradient(ellipse 55% 38% at 92% 4%, var(--bg-glow-2), transparent 55%),
@@ -466,7 +466,13 @@ button, input, textarea, select { font-family: inherit; }
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-bottom: 1px solid var(--border);
-  transition: background 0.25s, box-shadow 0.25s, border-color 0.25s;
+  transform: translateY(0);
+  will-change: transform;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s, box-shadow 0.25s, border-color 0.25s;
+}
+
+.site-header.header-hidden {
+  transform: translateY(-100%);
 }
 
 .site-header.scrolled {
@@ -1293,6 +1299,21 @@ button, input, textarea, select { font-family: inherit; }
 }
 .footer-bottom { padding-top: 26px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 13px; color: #64748B; }
 .footer-bottom strong { color: #E2E8F0; }
+.footer-admin-stealth {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  color: #64748B;
+  opacity: 0.22;
+  transition: opacity 0.2s ease, color 0.2s ease;
+}
+.footer-admin-stealth:hover {
+  opacity: 0.9;
+  color: var(--gold-400);
+}
 
 .toast {
   position: fixed; bottom: 24px; right: 24px; z-index: 3000;
