@@ -504,7 +504,7 @@
                   «Uchinchi Renessans bunyodkorlari» — O‘zbekistonning iqtidorli, izlanuvchan va faol yoshlarining hayoti, ta’limi, loyihalari hamda yutuqlarini yoritib boruvchi onlayn ensiklopediya.
                 </p>
                 <div class="social-row">
-                  <a href="https://t.me/+55l1v9p7uVUwZjky" target="_blank" rel="noopener" class="social-btn">Telegram kanal</a>
+                  <a href="https://t.me/+55l1v9p7uVUwZjky" target="_blank" rel="noopener" class="social-btn">Telegram</a>
                   <a href="https://t.me/Kordinator2026" target="_blank" rel="noopener" class="social-btn">@Kordinator2026</a>
                 </div>
               </div>

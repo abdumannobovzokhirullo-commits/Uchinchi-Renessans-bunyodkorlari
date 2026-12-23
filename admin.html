@@ -174,6 +174,10 @@
       </header>
 
       <div class="admin-content">
+        <div id="pendingAlertBar" class="notice-box" style="display:none;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+          <span id="pendingAlertText"></span>
+          <button type="button" class="btn btn-primary btn-sm" onclick="switchTab('appsTab', document.querySelector('[data-tab-btn=appsTab]'), 'Kelib Tushgan Arizalar')">Arizalarni ko‘rish &rarr;</button>
+        </div>
         <!-- TAB 1: STUDENTS CATALOG (FILTERABLE BY VILOYAT + YO'NALISH) -->
         <div id="membersTab" class="tab-pane active">
           <div class="admin-panel">
@@ -447,6 +451,8 @@
           errEl.textContent = "Juda ko‘p urinish. Birozdan so‘ng qayta urinib ko‘ring.";
           errEl.style.display = 'block';
           return;
+        } else if (res.status === 404 || res.status === 405) {
+          ok = await verifyCredentialsLocal(user, pass);
         }
       } catch (_) {
         // Offline / local static server fallback
@@ -685,6 +691,16 @@
       if (badge) {
         badge.textContent = pendingCount;
         badge.style.display = pendingCount > 0 ? 'inline-block' : 'none';
+      }
+      const alertBar = document.getElementById('pendingAlertBar');
+      const alertTxt = document.getElementById('pendingAlertText');
+      if (alertBar && alertTxt) {
+        if (pendingCount > 0) {
+          alertTxt.innerHTML = `<strong>${pendingCount} ta yangi ariza</strong> ko‘rib chiqilishini kutmoqda!`;
+          alertBar.style.display = 'flex';
+        } else {
+          alertBar.style.display = 'none';
+        }
       }
 
       if (!apps.length) {
