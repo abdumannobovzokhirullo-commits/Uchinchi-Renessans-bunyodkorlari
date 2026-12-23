@@ -371,6 +371,19 @@
     }
   }
 
+  function deleteApplication(appId) {
+    const apps = getStoredApplications().filter(a => a.id !== appId);
+    localStorage.setItem(STORAGE_KEY_APPS, JSON.stringify(apps));
+    const tok = getAdminToken();
+    if (tok) {
+      fetch('/api/applications', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+        body: JSON.stringify({ id: appId })
+      }).catch(() => {});
+    }
+  }
+
   function approveAndPublishApplication(appId) {
     const apps = getStoredApplications();
     const app = apps.find(a => a.id === appId);
@@ -992,7 +1005,7 @@
     REGIONS, CATEGORIES,
     getStoredBunyodkorlar, saveBunyodkor, updateBunyodkor, deleteBunyodkor,
     getStoredQuotes, saveQuote, deleteQuote, syncQuotesFromCloud,
-    getStoredApplications, saveApplication, updateApplicationStatus, approveAndPublishApplication,
+    getStoredApplications, saveApplication, updateApplicationStatus, deleteApplication, approveAndPublishApplication,
     syncMembersFromCloud, syncApplicationsFromCloud, getAdminToken, setAdminToken,
     initDirectory, initQuotesPage, openMemberModal, closeMemberModal, openRandomMember,
     openSpotlight, closeSpotlight, toggleDrawer, toggleViewMode, loadMore,

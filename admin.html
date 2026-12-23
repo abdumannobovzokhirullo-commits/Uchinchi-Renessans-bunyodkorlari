@@ -739,10 +739,11 @@
                     <a href="https://t.me/${BunyodkorApp.escapeHtml(tg)}" target="_blank" style="color:var(--sky-500);font-weight:600;font-size:12.5px;">${BunyodkorApp.escapeHtml(a.telegram)}</a>
                   </td>
                   <td><span class="badge-status ${badgeCls}">${badgeTxt}</span></td>
-                  <td>
+                  <td style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
                     ${st !== 'tasdiqlandi'
-                      ? `<button class="btn-mini" style="background:rgba(16,185,129,0.18);color:#10B981;" onclick="reviewApplication('${a.id}')">${st === 'korib_chiqildi' ? 'Qo‘shishga o‘tish &rarr;' : 'Ko‘rib chiqish &rarr;'}</button>`
+                      ? `<button class="btn-mini" style="background:rgba(16,185,129,0.18);color:#10B981;" onclick="reviewApplication('${a.id}')">${st === 'korib_chiqildi' ? 'Qo‘shish &rarr;' : 'Ko‘rib chiqish &rarr;'}</button>`
                       : '<span style="color:var(--text-muted);font-size:12px;">Bajarildi</span>'}
+                    <button class="btn-mini" style="background:var(--danger-bg);color:var(--rose-500);" onclick="if(confirm('Ushbu arizani o‘chirishni tasdiqlaysizmi?')){BunyodkorApp.deleteApplication('${a.id}'); refreshAll(); BunyodkorApp.showToast('Ariza o‘chirildi!');}">O‘chirish</button>
                   </td>
                 </tr>
               `;
