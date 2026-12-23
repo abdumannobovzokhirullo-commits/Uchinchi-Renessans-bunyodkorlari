@@ -28,7 +28,7 @@
       return "«Uchinchi Renessans bunyodkorlari» ensiklopediyasi (bunyodkorlar.uz) — O‘zbekistonning iqtidorli, izlanuvchan va faol yoshlarining hayoti, ta’limi, loyihalari hamda yutuqlarini yoritib boruvchi zamonaviy onlayn ensiklopediya.\n\n14–38 yoshdagi barcha faol yoshlar ariza topshirishi mumkin.";
     }
     if (q.includes('admin') || q.includes('bog‘lan') || q.includes("bog'lan") || q.includes('aloqa') || q.includes('telegram')) {
-      return "Admin bilan bog‘lanish:\n• Telegram admin: @bunyodkor_admin (t.me/bunyodkor_admin)\n• Rasmiy Telegram kanal: https://t.me/+55l1v9p7uVUwZjky\n• Instagram: @bunyodkor_cv\n\nShuningdek, “Ariza qoldirish” sahifasi orqali ham murojaat qoldirishingiz mumkin.";
+      return "Admin bilan bog‘lanish:\n• Telegram admin: @Kordinator2026 (t.me/Kordinator2026)\n• Rasmiy Telegram kanal: https://t.me/+55l1v9p7uVUwZjky\n• To‘lov kartasi: 9860 0121 1888 1445 (50 000 so‘m)\n\nShuningdek, “Ariza qoldirish” sahifasi orqali ham murojaat qoldirishingiz mumkin.";
     }
     if (q.includes('oferta') || q.includes('to‘lov') || q.includes("to'lov") || q.includes('narx') || q.includes('badal') || q.includes('pul')) {
       return "Ommaviy oferta shartlari:\n• Yillik badal: 50 000 so‘m (10 kalendar kuni ichida bo‘lib to‘lash imkoniyati bor).\n• Maqola kelishuvdan keyingi ish kunida e’lon qilinadi.\n• 7 kun ichida barcha tahrirlar bepul.\nBatafsil ma’lumot “Ommaviy oferta” sahifasida joylashgan.";

@@ -91,6 +91,9 @@ function sanitizeText(str, maxLen = 250) {
 }
 
 function sanitizeUrl(url, fallback = 'images/renessans-logo.png') {
+  if (typeof url === 'string' && /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(url.trim()) && url.length <= 250000) {
+    return url.trim();
+  }
   const clean = sanitizeText(url, 400);
   if (!clean) return fallback;
   if (/^(https?:\/\/|images\/)/i.test(clean) && !/["'<>`\s]/.test(clean)) return clean;

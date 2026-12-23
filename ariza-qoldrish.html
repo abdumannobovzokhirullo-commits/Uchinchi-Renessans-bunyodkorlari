@@ -122,10 +122,10 @@
             </div>
 
             <div class="ariza-contact-list">
-              <a href="https://t.me/bunyodkor_admin" target="_blank" rel="noopener" class="ariza-contact-item">
+              <a href="https://t.me/Kordinator2026" target="_blank" rel="noopener" class="ariza-contact-item">
                 <div>
                   <div class="ariza-contact-label">Telegram admin</div>
-                  <div class="ariza-contact-val">@bunyodkor_admin</div>
+                  <div class="ariza-contact-val">@Kordinator2026</div>
                 </div>
                 <span style="font-weight:800;color:var(--sky-500);">&rarr;</span>
               </a>
@@ -136,13 +136,13 @@
                 </div>
                 <span style="font-weight:800;color:var(--emerald-num);">&rarr;</span>
               </a>
-              <a href="https://www.instagram.com/bunyodkor_cv" target="_blank" rel="noopener" class="ariza-contact-item">
+              <div class="ariza-contact-item" style="cursor:pointer;" onclick="BunyodkorApp.copyToClipboard('9860012118881445', 'Karta raqami nusxalandi!')">
                 <div>
-                  <div class="ariza-contact-label" style="color:var(--rose-500);">Instagram sahifamiz</div>
-                  <div class="ariza-contact-val">@bunyodkor_cv</div>
+                  <div class="ariza-contact-label" style="color:var(--gold-500);">To‘lov kartasi (50 000 so‘m)</div>
+                  <div class="ariza-contact-val" style="font-family:var(--font-mono);letter-spacing:0.04em;">9860 0121 1888 1445</div>
                 </div>
-                <span style="font-weight:800;color:var(--rose-500);">&rarr;</span>
-              </a>
+                <span style="font-weight:800;color:var(--gold-500);font-size:12.5px;">Nusxalash</span>
+              </div>
             </div>
 
             <a href="index.html" class="btn btn-outline btn-sm">&larr; Bosh sahifaga qaytish</a>
@@ -266,7 +266,16 @@
 
       const box = document.getElementById('arizaSuccess');
       box.style.display = 'block';
-      box.innerHTML = `<strong style="display:block;font-size:15.5px;margin-bottom:4px;">Rahmat, ${BunyodkorApp.escapeHtml(name)}!</strong>Arizangiz muvaffaqiyatli qabul qilindi va tahririyatga yuborildi. Tez orada Telegram orqali bog‘lanamiz!`;
+      const tgText = encodeURIComponent(`Assalomu alaykum! Men ${name} (${region}, ${soha}). «Uchinchi Renessans bunyodkorlari» ensiklopediyasiga ariza yubordim.`);
+      box.innerHTML = `
+        <strong style="display:block;font-size:15.5px;margin-bottom:6px;">Rahmat, ${BunyodkorApp.escapeHtml(name)}!</strong>
+        <p style="font-size:13.5px;margin-bottom:12px;">Arizangiz muvaffaqiyatli qabul qilindi va tahririyatga yuborildi. To‘lov (50 000 so‘m) uchun karta raqami:</p>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px;border-radius:12px;background:rgba(15,23,42,0.08);margin-bottom:12px;">
+          <strong style="font-family:var(--font-mono);font-size:15px;">9860 0121 1888 1445</strong>
+          <button type="button" class="btn btn-outline btn-sm" onclick="BunyodkorApp.copyToClipboard('9860012118881445', 'Karta raqami nusxalandi!')">Nusxalash</button>
+        </div>
+        <a href="https://t.me/Kordinator2026?text=${tgText}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">To‘lov chekini @Kordinator2026 ga yuborish &rarr;</a>
+      `;
       BunyodkorApp.showToast('Arizangiz muvaffaqiyatli yuborildi!');
       e.target.reset();
       box.scrollIntoView({ behavior: 'smooth', block: 'center' });

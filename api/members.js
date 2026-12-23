@@ -19,7 +19,7 @@ module.exports = async function handler(req, res) {
     }
   }
 
-  if (req.method === 'POST' || req.method === 'DELETE') {
+  if (req.method === 'POST' || req.method === 'PUT' || req.method === 'DELETE') {
     if (!sec.isAdminAuthorized(req)) {
       return res.status(401).json({ ok: false, error: 'Unauthorized' });
     }
@@ -28,7 +28,7 @@ module.exports = async function handler(req, res) {
     }
     let body;
     try {
-      body = sec.parseBodySafe(req, 16384);
+      body = sec.parseBodySafe(req, 320000);
     } catch (_) {
       return res.status(400).json({ ok: false, error: 'Noto‘g‘ri so‘rov' });
     }
@@ -43,7 +43,7 @@ module.exports = async function handler(req, res) {
       } else if (body.member) {
         const m = body.member;
         const clean = {
-          num: arr.length + 1,
+          num: m.num || (arr.length + 1),
           id: sec.sanitizeText(m.id, 60) || ('bun-' + Date.now()),
           name: sec.sanitizeText(m.name, 120) || 'Noma’lum',
           soha: sec.sanitizeText(m.soha, 60) || "Ta'lim",
@@ -59,7 +59,9 @@ module.exports = async function handler(req, res) {
             : [{ p: sec.sanitizeText(m.shior, 260) }],
           date: sec.sanitizeText(m.date, 30) || new Date().toLocaleDateString('ru-RU')
         };
-        arr.unshift(clean);
+        const idx = arr.findIndex(x => x.id === clean.id);
+        if (idx >= 0) arr[idx] = clean;
+        else arr.unshift(clean);
       }
 
       await sec.redisCmd(cfg, ['SET', KEY_MEMBERS, JSON.stringify(arr.slice(0, 1000))]);

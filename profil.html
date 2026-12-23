@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bunyodkor profili | «Uchinchi Renessans bunyodkorlari» ensiklopediyasi</title>
+  <meta name="description" content="«Uchinchi Renessans bunyodkorlari» ensiklopediyasi a’zosining rasmiy biografik sahifasi.">
+  <meta name="robots" content="index, follow">
+  <link rel="icon" type="image/png" href="images/renessans-logo.png">
+  <script>(function(){var t=localStorage.getItem('uzb_theme')||'light';document.documentElement.setAttribute('data-theme',t);document.documentElement.classList.toggle('dark',t==='dark');})();</script>
+  <link rel="stylesheet" href="css/design-system.css">
+  <style>
+    .profile-page-wrap {
+      padding: 44px 0 80px;
+    }
+    .profile-breadcrumb {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+    .profile-layout {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+    .profile-aside-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-xl);
+      overflow: hidden;
+      box-shadow: var(--shadow-md);
+      position: sticky;
+      top: 94px;
+    }
+    [data-theme="dark"] .profile-aside-card {
+      background: rgba(15, 23, 42, 0.85);
+    }
+    .profile-portrait-box {
+      position: relative;
+      aspect-ratio: 4 / 4.4;
+      background: #081020;
+      overflow: hidden;
+    }
+    .profile-portrait-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+    }
+    .profile-portrait-box::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, transparent 58%, rgba(6, 11, 22, 0.78) 100%);
+      pointer-events: none;
+    }
+    .profile-portrait-badges {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 14px;
+      z-index: 2;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .profile-facts-box {
+      padding: 22px 24px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .profile-facts-heading {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--sky-500);
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .profile-fact-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .profile-fact-k {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+    .profile-fact-v {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .profile-article-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-xl);
+      padding: 40px 44px;
+      box-shadow: var(--shadow-md);
+    }
+    [data-theme="dark"] .profile-article-card {
+      background: rgba(15, 23, 42, 0.85);
+    }
+    .profile-article-title {
+      font-family: var(--font-display);
+      font-size: clamp(1.75rem, 3.2vw, 2.55rem);
+      font-weight: 700;
+      line-height: 1.15;
+      color: var(--text);
+      margin: 14px 0 12px;
+    }
+    .profile-article-subtitle {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--sky-500);
+      line-height: 1.6;
+      margin-bottom: 24px;
+    }
+    .profile-actions-bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 30px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+    }
+    .profile-empty {
+      text-align: center;
+      padding: 72px 24px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-xl);
+    }
+    @media (max-width: 900px) {
+      .profile-layout { grid-template-columns: 1fr; }
+      .profile-aside-card { position: static; }
+      .profile-article-card { padding: 26px 20px; }
+    }
+  </style>
+</head>
+<body id="top">
+  <div id="siteHeaderMount"></div>
+
+  <main class="profile-page-wrap bg-dots">
+    <div class="container">
+      <div class="profile-breadcrumb">
+        <a href="bunyodkorlar_sahifasi.html" class="btn btn-outline btn-sm">&larr; Barcha yoshlarimiz</a>
+        <div id="profileTopActions" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+      </div>
+
+      <div id="profileMount"></div>
+    </div>
+  </main>
+
+  <div id="siteFooterMount"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/effects.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/bunyodkor-ai.js"></script>
+  <script>
+    let currentMember = null;
+
+    function injectPersonJsonLd(m) {
+      const existing = document.getElementById('personJsonLd');
+      if (existing) existing.remove();
+      const s = document.createElement('script');
+      s.id = 'personJsonLd';
+      s.type = 'application/ld+json';
+      const canonical = `https://bunyodkorlar.uz/bunyodkor/${encodeURIComponent(m.id)}`;
+      s.textContent = JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'ProfilePage',
+        url: canonical,
+        name: `${m.name} — «Uchinchi Renessans bunyodkorlari» ensiklopediyasi`,
+        mainEntity: {
+          '@type': 'Person',
+          name: m.name,
+          description: m.shior || '',
+          homeLocation: { '@type': 'Place', name: `${m.region || 'O‘zbekiston'}, Uzbekistan` },
+          knowsAbout: m.soha || "Ta'lim",
+          url: canonical
+        }
+      });
+      document.head.appendChild(s);
+    }
+
+    function downloadCertificate() {
+      if (!currentMember) return;
+      const m = currentMember;
+      const c = document.createElement('canvas');
+      c.width = 1200;
+      c.height = 820;
+      const ctx = c.getContext('2d');
+
+      // Deep Navy Prestige Background
+      const bg = ctx.createLinearGradient(0, 0, 1200, 820);
+      bg.addColorStop(0, '#070D19');
+      bg.addColorStop(1, '#10243E');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 1200, 820);
+
+      // Gold double frame
+      ctx.strokeStyle = '#D9A74A';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(32, 32, 1136, 756);
+      ctx.strokeStyle = 'rgba(235, 196, 110, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(48, 48, 1104, 724);
+
+      // Top label
+      ctx.fillStyle = '#EBC46E';
+      ctx.font = '600 18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('«UCHINCHI RENESSANS BUNYODKORLARI» ENSIKLOPEDIYASI', 600, 125);
+
+      ctx.fillStyle = '#2DD4BF';
+      ctx.font = '700 44px sans-serif';
+      ctx.fillText('RASMIY GUVOHNOMA', 600, 200);
+
+      ctx.fillStyle = '#CBD5E1';
+      ctx.font = '500 22px sans-serif';
+      ctx.fillText('Ushbu guvohnoma quyidagi iqtidorli yoshga ensiklopediya a’zosi sifatida berildi:', 600, 275);
+
+      // Student Name
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '700 54px sans-serif';
+      ctx.fillText(m.name || '', 600, 380);
+
+      // Underline
+      ctx.strokeStyle = '#D9A74A';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(280, 412);
+      ctx.lineTo(920, 412);
+      ctx.stroke();
+
+      // Sector & Region
+      ctx.fillStyle = '#EBC46E';
+      ctx.font = '600 24px sans-serif';
+      ctx.fillText(`${m.soha || "Ta’lim"}  •  ${m.region || "O‘zbekiston"}`, 600, 470);
+
+      // Shior
+      ctx.fillStyle = '#E2E8F0';
+      ctx.font = '400 20px sans-serif';
+      const shiorText = (m.shior || '').slice(0, 88);
+      ctx.fillText(shiorText, 600, 530);
+
+      // Footer details
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '500 18px monospace';
+      ctx.fillText(`Tartib raqami: № ${String(m.num || 1).padStart(3, '0')}`, 92, 700);
+      ctx.fillText(`Sana: ${m.date || new Date().toLocaleDateString('ru-RU')}`, 92, 732);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#EBC46E';
+      ctx.font = '700 22px sans-serif';
+      ctx.fillText('bunyodkorlar.uz', 1108, 708);
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '500 16px sans-serif';
+      ctx.fillText('Tahririyat tasdiqlagan', 1108, 736);
+
+      const link = document.createElement('a');
+      link.download = `guvohnoma-${(m.name || 'bunyodkor').toLowerCase().replace(/\s+/g, '-')}.png`;
+      link.href = c.toDataURL('image/png');
+      link.click();
+      BunyodkorApp.showToast('Guvohnoma PNG formatda yuklab olindi!');
+    }
+
+    function renderProfile() {
+      const mount = document.getElementById('profileMount');
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get('id') || (window.location.hash || '').replace('#member-', '');
+      const members = BunyodkorApp.getStoredBunyodkorlar();
+      const m = members.find(x => x.id === id) || null;
+
+      if (!m) {
+        mount.innerHTML = `
+          <div class="profile-empty">
+            <h1 style="font-family:var(--font-display);font-size:24px;color:var(--text);margin-bottom:10px;">Profil topilmadi</h1>
+            <p style="color:var(--text-secondary);margin-bottom:22px;">Ushbu bunyodkor sahifasi hali e’lon qilinmagan yoki havola eskirgan.</p>
+            <a href="bunyodkorlar_sahifasi.html" class="btn btn-primary btn-sm">Yoshlarimiz sahifasiga o‘tish &rarr;</a>
+          </div>
+        `;
+        return;
+      }
+
+      currentMember = m;
+      document.title = `${m.name} — «Uchinchi Renessans bunyodkorlari» ensiklopediyasi`;
+      injectPersonJsonLd(m);
+
+      const origin = window.location.origin && window.location.origin.startsWith('http') ? window.location.origin : 'https://bunyodkorlar.uz';
+      const shareUrl = `${origin}/profil.html?id=${encodeURIComponent(m.id)}`;
+      const facts = [
+        ['Tartib raqami', '№ ' + String(m.num || 1).padStart(3, '0')],
+        ['Yo‘nalish', m.soha || "Ta’lim"],
+        ['Viloyat / Hudud', m.region || 'Toshkent'],
+        ['E’lon sanasi', m.date || '2026'],
+        ...(Array.isArray(m.facts) ? m.facts.filter(([k]) => !['Yo‘nalishi', 'Viloyat', 'Hudud'].includes(k)) : [])
+      ];
+
+      const bioHtml = (Array.isArray(m.bio) && m.bio.length ? m.bio : [{ p: m.shior || '' }])
+        .map(b => b.h ? `<h4>${BunyodkorApp.escapeHtml(b.h)}</h4>` : `<p>${BunyodkorApp.escapeHtml(b.p)}</p>`)
+        .join('');
+
+      document.getElementById('profileTopActions').innerHTML = `
+        <button type="button" class="btn btn-outline btn-sm" onclick="BunyodkorApp.copyToClipboard('${shareUrl}', 'Profil havolasi nusxalandi!')">Havolani nusxalash</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="downloadCertificate()">Guvohnoma (PNG)</button>
+      `;
+
+      mount.innerHTML = `
+        <div class="profile-layout">
+          <aside class="profile-aside-card">
+            <div class="profile-portrait-box">
+              <img src="${BunyodkorApp.escapeHtml(m.image || 'images/renessans-logo.png')}" alt="${BunyodkorApp.escapeHtml(m.name)}" onerror="this.src='images/renessans-logo.png'">
+              <div class="profile-portrait-badges">
+                <span class="card-num-badge" style="position:static;">№ ${String(m.num || 1).padStart(3, '0')}</span>
+                <span class="card-soha-badge" style="position:static;">${BunyodkorApp.escapeHtml(m.soha || "Ta’lim")}</span>
+              </div>
+            </div>
+            <div class="profile-facts-box">
+              <div class="profile-facts-heading">Asosiy ma’lumotlar</div>
+              ${facts.map(([k, v]) => `
+                <div class="profile-fact-item">
+                  <span class="profile-fact-k">${BunyodkorApp.escapeHtml(k)}</span>
+                  <span class="profile-fact-v">${BunyodkorApp.escapeHtml(v)}</span>
+                </div>
+              `).join('')}
+            </div>
+          </aside>
+
+          <article class="profile-article-card">
+            <span class="eyebrow">«Uchinchi Renessans bunyodkorlari» • Biografiya</span>
+            <h1 class="profile-article-title">${BunyodkorApp.escapeHtml(m.name)}</h1>
+            <p class="profile-article-subtitle">${BunyodkorApp.escapeHtml(m.shior || '')}</p>
+
+            ${m.quote ? `<blockquote class="modal-pullquote">“${BunyodkorApp.escapeHtml(m.quote)}”</blockquote>` : ''}
+
+            <div class="modal-bio-content">
+              ${bioHtml}
+            </div>
+
+            <div class="profile-actions-bar">
+              <button type="button" class="btn btn-primary btn-sm" onclick="downloadCertificate()">Rasmiy guvohnomani yuklab olish</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="BunyodkorApp.copyToClipboard('${shareUrl}', 'Profil havolasi nusxalandi!')">Havolani ulashish</button>
+              <a href="ariza-qoldrish.html" class="btn btn-dark btn-sm">Men ham qo‘shilmoqchiman &rarr;</a>
+            </div>
+          </article>
+        </div>
+      `;
+    }
+
+    window._onCloudMembersSynced = function () { renderProfile(); };
+    document.addEventListener('DOMContentLoaded', renderProfile);
+  </script>
+</body>
+</html>

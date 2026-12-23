@@ -145,8 +145,9 @@
 
       <ul class="admin-nav">
         <li><button class="active" data-tab-btn="membersTab" onclick="switchTab('membersTab', this, 'O‘quvchilar Katalogi')"><span>O‘quvchilar Katalogi</span></button></li>
-        <li><button data-tab-btn="addTab" onclick="switchTab('addTab', this, 'Yangi O‘quvchi Qo‘shish')"><span>Yangi O‘quvchi Qo‘shish</span></button></li>
+        <li><button data-tab-btn="addTab" onclick="openAddTab(true)"><span>Yangi O‘quvchi Qo‘shish</span></button></li>
         <li><button data-tab-btn="appsTab" onclick="switchTab('appsTab', this, 'Kelib Tushgan Arizalar')"><span>Kelib Tushgan Arizalar</span><span id="pendingAppsBadge" class="nav-badge" style="display:none;">0</span></button></li>
+        <li><button data-tab-btn="quotesTab" onclick="switchTab('quotesTab', this, 'Iqtiboslar Boshqaruvi')"><span>Iqtiboslar</span></button></li>
         <li><button data-tab-btn="statsTab" onclick="switchTab('statsTab', this, 'Viloyat va Soha Statistikasi')"><span>Umumiy Statistika</span></button></li>
         <li><button data-tab-btn="settingsTab" onclick="switchTab('settingsTab', this, 'Tizim Sozlamalari')"><span>Sozlamalar</span></button></li>
       </ul>
@@ -197,6 +198,7 @@
             <div id="prefillBanner" class="prefill-banner"></div>
 
             <form id="addYouthForm" onsubmit="handleAddNewYouth(event)">
+              <input type="hidden" id="editingMemberId" value="">
               <input type="hidden" id="linkedAppId" value="">
               <div class="split-grid split-grid--50" style="gap:16px;margin-bottom:16px;">
                 <div>
@@ -214,8 +216,12 @@
                   <select id="youthRegion" class="field-input" required></select>
                 </div>
                 <div>
-                  <label class="field-label" for="youthImage">Rasmi (URL yoki fayl yo‘li)</label>
-                  <input id="youthImage" type="text" maxlength="350" class="field-input" placeholder="images/renessans-logo.png">
+                  <label class="field-label" for="youthImageFile">Rasm yuklash (galereyadan) yoki URL</label>
+                  <div style="display:flex;gap:8px;align-items:center;">
+                    <input id="youthImageFile" type="file" accept="image/*" class="field-input" style="padding:9px 10px;font-size:12.5px;" onchange="handleImageUpload(this, 'youthImage', 'youthImgPreview')">
+                    <img id="youthImgPreview" src="images/renessans-logo.png" alt="Preview" style="width:42px;height:42px;border-radius:10px;object-fit:cover;flex-shrink:0;border:1px solid var(--border);">
+                  </div>
+                  <input id="youthImage" type="hidden" value="images/renessans-logo.png">
                 </div>
               </div>
               <div class="field-group">
@@ -230,7 +236,10 @@
                 <label class="field-label" for="youthBio">To‘liq Biografiya / Yutuqlari (Google va AI qidiruv uchun)</label>
                 <textarea id="youthBio" maxlength="4000" class="field-input" rows="5" placeholder="Yutuqlari, o‘qish joyi va loyihalari haqida batafsil yozing..."></textarea>
               </div>
-              <button type="submit" class="btn btn-primary">Qo‘shish va Saytda E’lon Qilish &rarr;</button>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <button id="youthSubmitBtn" type="submit" class="btn btn-primary">Qo‘shish va Saytda E’lon Qilish &rarr;</button>
+                <button id="cancelEditBtn" type="button" class="btn btn-outline" style="display:none;" onclick="resetYouthForm()">Bekor qilish</button>
+              </div>
             </form>
           </div>
         </div>
@@ -250,6 +259,43 @@
               </div>
             </div>
             <div id="applicationsContainer"></div>
+          </div>
+        </div>
+
+        <!-- TAB 3B: QUOTES MANAGEMENT -->
+        <div id="quotesTab" class="tab-pane">
+          <div class="split-grid split-grid--50" style="align-items:start;">
+            <div class="admin-panel">
+              <h3 style="font-family:var(--font-display);font-size:17px;margin-bottom:18px;color:var(--text);">Yangi Iqtibos Qo‘shish</h3>
+              <form id="addQuoteForm" onsubmit="handleAddQuote(event)">
+                <div class="field-group">
+                  <label class="field-label" for="quoteAuthor">Muallif Ism Familiyasi *</label>
+                  <input id="quoteAuthor" type="text" maxlength="120" class="field-input" placeholder="Masalan: Alisher Navoiy / Sardor Rahimov" required>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="quoteRole">Sohasi / Lavozimi *</label>
+                  <input id="quoteRole" type="text" maxlength="100" class="field-input" placeholder="Masalan: IT mutaxassis, Ustoz, Olim" required>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="quoteImgFile">Muallif rasmi (ixtiyoriy)</label>
+                  <div style="display:flex;gap:8px;align-items:center;">
+                    <input id="quoteImgFile" type="file" accept="image/*" class="field-input" style="padding:9px 10px;font-size:12.5px;" onchange="handleImageUpload(this, 'quoteImage', 'quoteImgPreview')">
+                    <img id="quoteImgPreview" src="images/renessans-logo.png" alt="Preview" style="width:42px;height:42px;border-radius:50%;object-fit:cover;flex-shrink:0;border:1px solid var(--border);">
+                  </div>
+                  <input id="quoteImage" type="hidden" value="images/renessans-logo.png">
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="quoteText">Iqtibos matni *</label>
+                  <textarea id="quoteText" maxlength="500" class="field-input" rows="4" placeholder="Ilhomlantiruvchi fikr yoki iqtibosni yozing..." required></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Iqtibosni Qo‘shish &rarr;</button>
+              </form>
+            </div>
+
+            <div class="admin-panel">
+              <h3 style="font-family:var(--font-display);font-size:17px;margin-bottom:18px;color:var(--text);">Saqlangan Iqtiboslar (<span id="quotesTabCount">0</span>)</h3>
+              <div id="quotesTableContainer"></div>
+            </div>
           </div>
         </div>
 
@@ -355,7 +401,8 @@
     async function syncFromCloudNow() {
       const [mRes, aRes] = await Promise.all([
         BunyodkorApp.syncMembersFromCloud(),
-        BunyodkorApp.syncApplicationsFromCloud()
+        BunyodkorApp.syncApplicationsFromCloud(),
+        BunyodkorApp.syncQuotesFromCloud()
       ]);
       updateCloudBanner((aRes && aRes.mode === 'cloud') || (mRes && mRes.mode === 'cloud') ? 'cloud' : 'local');
       refreshAll();
@@ -441,9 +488,65 @@
       refreshAll();
     }
 
-    function openAddTab() {
+    function handleImageUpload(fileInput, hiddenId, previewId) {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxSide = 600;
+          let w = img.width, h = img.height;
+          if (w > maxSide || h > maxSide) {
+            if (w >= h) { h = Math.round(h * (maxSide / w)); w = maxSide; }
+            else { w = Math.round(w * (maxSide / h)); h = maxSide; }
+          }
+          const c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          c.getContext('2d').drawImage(img, 0, 0, w, h);
+          const dataUrl = c.toDataURL('image/jpeg', 0.8);
+          document.getElementById(hiddenId).value = dataUrl;
+          const prev = document.getElementById(previewId);
+          if (prev) prev.src = dataUrl;
+          BunyodkorApp.showToast('Rasm yuklandi va optimallashtirildi!');
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function resetYouthForm() {
+      document.getElementById('addYouthForm').reset();
+      document.getElementById('editingMemberId').value = '';
+      document.getElementById('linkedAppId').value = '';
+      document.getElementById('youthImage').value = 'images/renessans-logo.png';
+      document.getElementById('youthImgPreview').src = 'images/renessans-logo.png';
+      document.getElementById('prefillBanner').style.display = 'none';
+      document.getElementById('youthSubmitBtn').textContent = 'Qo‘shish va Saytda E’lon Qilish →';
+      document.getElementById('cancelEditBtn').style.display = 'none';
+    }
+
+    function openAddTab(reset) {
+      if (reset) resetYouthForm();
       const btn = document.querySelector('[data-tab-btn="addTab"]');
-      switchTab('addTab', btn, 'Yangi O‘quvchi Qo‘shish');
+      switchTab('addTab', btn, document.getElementById('editingMemberId').value ? 'O‘quvchini Tahrirlash' : 'Yangi O‘quvchi Qo‘shish');
+    }
+
+    function editMember(id) {
+      const m = BunyodkorApp.getStoredBunyodkorlar().find(x => x.id === id);
+      if (!m) return;
+      document.getElementById('editingMemberId').value = m.id;
+      document.getElementById('youthName').value = m.name || '';
+      if (m.soha) document.getElementById('youthSoha').value = m.soha;
+      if (m.region) document.getElementById('youthRegion').value = m.region;
+      document.getElementById('youthImage').value = m.image || 'images/renessans-logo.png';
+      document.getElementById('youthImgPreview').src = m.image || 'images/renessans-logo.png';
+      document.getElementById('youthShior').value = m.shior || '';
+      document.getElementById('youthQuote').value = m.quote || '';
+      document.getElementById('youthBio').value = Array.isArray(m.bio) ? m.bio.map(b => b.p || b.h || '').join('\n') : '';
+      document.getElementById('youthSubmitBtn').textContent = 'O‘zgarishlarni Saqlash →';
+      document.getElementById('cancelEditBtn').style.display = 'inline-flex';
+      openAddTab(false);
     }
 
     // REVIEW APPLICATION -> mark as "Ko'rib chiqildi" & prefill "Yangi O'quvchi Qo'shish"
@@ -475,7 +578,43 @@
     function refreshAll() {
       refreshMembersTable();
       refreshApplicationsTable();
+      refreshQuotesTable();
       refreshStats();
+    }
+
+    function refreshQuotesTable() {
+      const wrap = document.getElementById('quotesTableContainer');
+      if (!wrap) return;
+      const list = BunyodkorApp.getStoredQuotes();
+      const cntEl = document.getElementById('quotesTabCount');
+      if (cntEl) cntEl.textContent = list.length;
+      if (!list.length) {
+        wrap.innerHTML = `<div class="empty-state-box">Hozircha alohida iqtiboslar qo‘shilmagan.</div>`;
+        return;
+      }
+      wrap.innerHTML = list.map(q => `
+        <div style="padding:14px;border:1px solid var(--border);border-radius:14px;margin-bottom:10px;display:flex;justify-content:space-between;gap:12px;align-items:flex-start;">
+          <div>
+            <div style="font-size:13.5px;font-weight:700;color:var(--text);">“${BunyodkorApp.escapeHtml(q.text)}”</div>
+            <div style="font-size:12px;color:var(--sky-500);margin-top:4px;font-weight:600;">— ${BunyodkorApp.escapeHtml(q.author)} (${BunyodkorApp.escapeHtml(q.role)})</div>
+          </div>
+          <button class="btn-mini" style="background:var(--danger-bg);color:var(--rose-500);" onclick="if(confirm('Iqtibosni o‘chirishni tasdiqlaysizmi?')){BunyodkorApp.deleteQuote('${q.id}'); refreshAll();}">O‘chirish</button>
+        </div>
+      `).join('');
+    }
+
+    function handleAddQuote(e) {
+      e.preventDefault();
+      const author = document.getElementById('quoteAuthor').value.trim();
+      const role = document.getElementById('quoteRole').value.trim();
+      const text = document.getElementById('quoteText').value.trim();
+      const image = document.getElementById('quoteImage').value || 'images/renessans-logo.png';
+      BunyodkorApp.saveQuote({ author, role, text, image });
+      e.target.reset();
+      document.getElementById('quoteImage').value = 'images/renessans-logo.png';
+      document.getElementById('quoteImgPreview').src = 'images/renessans-logo.png';
+      BunyodkorApp.showToast('Iqtibos muvaffaqiyatli qo‘shildi!');
+      refreshAll();
     }
 
     function refreshMembersTable() {
@@ -522,8 +661,11 @@
                   <td><strong>${BunyodkorApp.escapeHtml(m.name)}</strong></td>
                   <td><span style="color:var(--sky-500);font-weight:700;font-size:12.5px;">${BunyodkorApp.escapeHtml(m.soha)}</span></td>
                   <td>${BunyodkorApp.escapeHtml(m.region || 'Toshkent')}</td>
-                  <td><button class="btn-mini" style="background:var(--surface-tint);color:var(--sky-500);" onclick="BunyodkorApp.copyToClipboard('${link}', 'Google SEO profil havolasi nusxalandi!')">Link nusxalash</button></td>
-                  <td><button class="btn-mini" style="background:var(--danger-bg);color:var(--rose-500);" onclick="if(confirm('O‘chirishni tasdiqlaysizmi?')){BunyodkorApp.deleteBunyodkor('${m.id}'); refreshAll();}">O‘chirish</button></td>
+                  <td><button class="btn-mini" style="background:var(--surface-tint);color:var(--sky-500);" onclick="BunyodkorApp.copyToClipboard('${link}', 'Google SEO profil havolasi nusxalandi!')">Link</button></td>
+                  <td style="display:flex;gap:6px;">
+                    <button class="btn-mini" style="background:rgba(217,167,74,0.18);color:#D9A74A;" onclick="editMember('${m.id}')">Tahrirlash</button>
+                    <button class="btn-mini" style="background:var(--danger-bg);color:var(--rose-500);" onclick="if(confirm('O‘chirishni tasdiqlaysizmi?')){BunyodkorApp.deleteBunyodkor('${m.id}'); refreshAll();}">O‘chirish</button>
+                  </td>
                 </tr>
               `;
             }).join('')}
@@ -596,30 +738,37 @@
 
     function handleAddNewYouth(e) {
       e.preventDefault();
+      const editingId = document.getElementById('editingMemberId').value;
       const linkedAppId = document.getElementById('linkedAppId').value;
       const name = document.getElementById('youthName').value.trim();
       const soha = document.getElementById('youthSoha').value;
       const region = document.getElementById('youthRegion').value;
-      const image = document.getElementById('youthImage').value.trim() || 'images/renessans-logo.png';
+      const image = document.getElementById('youthImage').value || 'images/renessans-logo.png';
       const shior = document.getElementById('youthShior').value.trim();
       const quote = document.getElementById('youthQuote').value.trim();
       const bioText = document.getElementById('youthBio').value.trim();
 
-      BunyodkorApp.saveBunyodkor({
+      const payload = {
+        id: editingId || undefined,
         name, soha, region, image, shior, quote: quote || shior,
         facts: [["Yo‘nalishi", soha], ["Viloyat", region]],
         bio: bioText ? bioText.split('\n').filter(Boolean).map(p => ({ p })) : [{ p: shior }],
         date: new Date().toLocaleDateString('ru-RU')
-      });
+      };
+
+      if (editingId) {
+        BunyodkorApp.updateBunyodkor(payload);
+        BunyodkorApp.showToast(`${name} ma’lumotlari yangilandi!`);
+      } else {
+        BunyodkorApp.saveBunyodkor(payload);
+        BunyodkorApp.showToast(`${name} muvaffaqiyatli qo‘shildi va e’lon qilindi!`);
+      }
 
       if (linkedAppId) {
         BunyodkorApp.updateApplicationStatus(linkedAppId, 'tasdiqlandi');
-        document.getElementById('linkedAppId').value = '';
-        document.getElementById('prefillBanner').style.display = 'none';
       }
 
-      e.target.reset();
-      BunyodkorApp.showToast(`${name} muvaffaqiyatli qo‘shildi va e’lon qilindi!`);
+      resetYouthForm();
       const membersBtn = document.querySelector('[data-tab-btn="membersTab"]');
       switchTab('membersTab', membersBtn, 'O‘quvchilar Katalogi');
     }

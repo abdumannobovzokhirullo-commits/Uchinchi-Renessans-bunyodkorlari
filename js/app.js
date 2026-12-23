@@ -5,6 +5,7 @@
 (function () {
   const STORAGE_KEY_MEMBERS = 'bunyodkorlar_members';
   const STORAGE_KEY_APPS = 'bunyodkorlar_applications';
+  const STORAGE_KEY_QUOTES = 'bunyodkorlar_quotes';
   const DATA_VERSION_KEY = 'bunyodkorlar_data_ver';
   const CURRENT_DATA_VER = 'v4-clean-empty';
   const FALLBACK_IMG = 'images/renessans-logo.png';
@@ -53,6 +54,9 @@
   }
 
   function sanitizeUrl(url, fallback = FALLBACK_IMG) {
+    if (typeof url === 'string' && /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(url.trim()) && url.length <= 260000) {
+      return url.trim();
+    }
     const clean = sanitizeText(url, 400);
     if (!clean) return fallback;
     if (/^(https?:\/\/|images\/)/i.test(clean) && !/["'<>`]/.test(clean)) {
@@ -203,6 +207,100 @@
     return enriched;
   }
 
+  function updateBunyodkor(updated) {
+    const members = getStoredBunyodkorlar();
+    const idx = members.findIndex(m => m.id === updated.id);
+    if (idx < 0) return saveBunyodkor(updated);
+    const safeBio = Array.isArray(updated.bio)
+      ? updated.bio.slice(0, 20).map(b => b.h ? { h: sanitizeText(b.h, 160) } : { p: sanitizeText(b.p, 1500) })
+      : [{ p: sanitizeText(updated.bio, 1500) || members[idx].shior }];
+    const next = {
+      ...members[idx],
+      name: sanitizeText(updated.name, 120) || members[idx].name,
+      soha: sanitizeText(updated.soha, 60) || members[idx].soha,
+      region: sanitizeText(updated.region, 60) || members[idx].region,
+      shior: sanitizeText(updated.shior, 260),
+      quote: sanitizeText(updated.quote, 260),
+      image: sanitizeUrl(updated.image, members[idx].image || FALLBACK_IMG),
+      facts: Array.isArray(updated.facts) ? updated.facts.slice(0, 12) : members[idx].facts,
+      bio: safeBio
+    };
+    members[idx] = next;
+    localStorage.setItem(STORAGE_KEY_MEMBERS, JSON.stringify(members));
+    const tok = getAdminToken();
+    if (tok) {
+      fetch('/api/members', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+        body: JSON.stringify({ member: next })
+      }).catch(() => {});
+    }
+    return next;
+  }
+
+  function getStoredQuotes() {
+    const raw = localStorage.getItem(STORAGE_KEY_QUOTES);
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveQuote(q) {
+    const list = getStoredQuotes();
+    const item = {
+      id: 'qt-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+      author: sanitizeText(q.author, 120) || 'Noma’lum',
+      role: sanitizeText(q.role, 100) || 'Bunyodkor',
+      text: sanitizeText(q.text, 500),
+      image: sanitizeUrl(q.image, FALLBACK_IMG),
+      date: new Date().toLocaleDateString('ru-RU')
+    };
+    if (!item.text) return null;
+    list.unshift(item);
+    localStorage.setItem(STORAGE_KEY_QUOTES, JSON.stringify(list));
+    const tok = getAdminToken();
+    if (tok) {
+      fetch('/api/quotes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+        body: JSON.stringify({ quote: item })
+      }).catch(() => {});
+    }
+    return item;
+  }
+
+  function deleteQuote(id) {
+    const list = getStoredQuotes().filter(q => q.id !== id);
+    localStorage.setItem(STORAGE_KEY_QUOTES, JSON.stringify(list));
+    const tok = getAdminToken();
+    if (tok) {
+      fetch('/api/quotes', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+        body: JSON.stringify({ id })
+      }).catch(() => {});
+    }
+  }
+
+  async function syncQuotesFromCloud() {
+    try {
+      const res = await fetch('/api/quotes', { cache: 'no-store' });
+      if (!res.ok) return { mode: 'local', items: getStoredQuotes() };
+      const data = await res.json();
+      if (data && data.mode === 'cloud' && Array.isArray(data.items)) {
+        localStorage.setItem(STORAGE_KEY_QUOTES, JSON.stringify(data.items));
+        return { mode: 'cloud', items: data.items };
+      }
+      return { mode: 'local', items: getStoredQuotes() };
+    } catch (_) {
+      return { mode: 'local', items: getStoredQuotes() };
+    }
+  }
+
   function deleteBunyodkor(id) {
     const members = getStoredBunyodkorlar().filter(m => m.id !== id);
     localStorage.setItem(STORAGE_KEY_MEMBERS, JSON.stringify(members));
@@ -326,11 +424,6 @@
     const headerMount = document.getElementById('siteHeaderMount');
     if (headerMount) {
       headerMount.innerHTML = `
-        <div class="top-banner">
-          <span class="top-banner-pill">bunyodkorlar.uz</span>
-          <span>«Uchinchi Renessans bunyodkorlari» ensiklopediyasi — Online Jurnal 1-soni chiqdi!</span>
-          <a href="page133818413.html">Jurnalni o‘qish &rarr;</a>
-        </div>
         <header class="site-header" id="mainHeader">
           <div class="container header-inner">
             <a href="index.html" class="brand-lockup">
@@ -360,6 +453,11 @@
             </div>
           </div>
         </header>
+        <div class="top-banner">
+          <span class="top-banner-pill">bunyodkorlar.uz</span>
+          <span>«Uchinchi Renessans bunyodkorlari» ensiklopediyasi — Online Jurnal 1-soni chiqdi!</span>
+          <a href="page133818413.html">Jurnalni o‘qish &rarr;</a>
+        </div>
 
         <div class="mobile-drawer" id="mobileDrawer">
           <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:18px;border-bottom:1px solid var(--border);">
@@ -406,8 +504,8 @@
                   «Uchinchi Renessans bunyodkorlari» — O‘zbekistonning iqtidorli, izlanuvchan va faol yoshlarining hayoti, ta’limi, loyihalari hamda yutuqlarini yoritib boruvchi onlayn ensiklopediya.
                 </p>
                 <div class="social-row">
-                  <a href="https://t.me/+55l1v9p7uVUwZjky" target="_blank" rel="noopener" class="social-btn">Telegram</a>
-                  <a href="https://www.instagram.com/bunyodkor_cv" target="_blank" rel="noopener" class="social-btn">Instagram</a>
+                  <a href="https://t.me/+55l1v9p7uVUwZjky" target="_blank" rel="noopener" class="social-btn">Telegram kanal</a>
+                  <a href="https://t.me/Kordinator2026" target="_blank" rel="noopener" class="social-btn">@Kordinator2026</a>
                 </div>
               </div>
 
@@ -555,68 +653,8 @@
   // SPLIT-SCREEN BIOGRAPHY MODAL
   // =========================================================================
   function openMemberModal(id) {
-    const members = getStoredBunyodkorlar();
-    const m = members.find(x => x.id === id);
-    if (!m) return;
-
-    let modal = document.getElementById('memberProfileModal');
-    if (!modal) {
-      modal = document.createElement('div');
-      modal.id = 'memberProfileModal';
-      modal.className = 'modal-backdrop';
-      modal.addEventListener('click', e => { if (e.target === modal) closeMemberModal(); });
-      document.body.appendChild(modal);
-    }
-
-    const numStr = String(m.num || 1).padStart(3, '0');
-    const factsHtml = (m.facts && m.facts.length > 0)
-      ? m.facts.map(([k, v]) => `
-          <div class="fact-row">
-            <span class="fact-key">${escapeHtml(k)}</span>
-            <span class="fact-val">${escapeHtml(v)}</span>
-          </div>
-        `).join('')
-      : `<div class="fact-row"><span class="fact-key">Yo‘nalishi</span><span class="fact-val">${escapeHtml(m.soha)}</span></div>
-         <div class="fact-row"><span class="fact-key">Sana</span><span class="fact-val">${escapeHtml(m.date || '2026')}</span></div>`;
-
-    const bioBlocks = Array.isArray(m.bio)
-      ? m.bio.map(b => b.h ? `<h4>${escapeHtml(b.h)}</h4>` : `<p>${escapeHtml(b.p)}</p>`).join('')
-      : `<p>${escapeHtml(m.bio || m.shior)}</p>`;
-
-    const profileUrl = `${window.location.origin}${window.location.pathname.replace(/[^/]*$/, '')}bunyodkorlar_sahifasi.html#member-${m.id}`;
-
-    modal.innerHTML = `
-      <div class="profile-modal" role="dialog" aria-modal="true" aria-label="${escapeHtml(m.name)}">
-        <button class="modal-close-btn" type="button" onclick="BunyodkorApp.closeMemberModal()" aria-label="Yopish">&times;</button>
-        <aside class="modal-sidebar">
-          <div class="modal-portrait">
-            <img src="${escapeHtml(m.image || FALLBACK_IMG)}" alt="${escapeHtml(m.name)}" onerror="this.src='${FALLBACK_IMG}'">
-            <div class="modal-badges">
-              <span class="card-num-badge" style="position:static;">№ ${numStr}</span>
-              <span class="card-soha-badge" style="position:static;">${escapeHtml(m.soha)}</span>
-            </div>
-          </div>
-          <div class="modal-facts">
-            <div class="modal-facts-title">Qisqacha ma’lumot</div>
-            ${factsHtml}
-          </div>
-        </aside>
-        <div class="modal-main">
-          <span class="eyebrow" style="align-self:flex-start;">Ensiklopediya Profili • ${escapeHtml(m.date || '2026')}</span>
-          <h2 class="modal-article-name">${escapeHtml(m.name)}</h2>
-          <p class="modal-article-shior">${escapeHtml(m.shior)}</p>
-          ${m.quote ? `<blockquote class="modal-pullquote">“${escapeHtml(m.quote)}”</blockquote>` : ''}
-          <div class="modal-bio-content">${bioBlocks}</div>
-          <div class="modal-actions">
-            <button type="button" class="btn btn-dark btn-sm" onclick="BunyodkorApp.copyToClipboard('${escapeHtml(profileUrl)}', 'Profil havolasi nusxalandi!')">Havolani nusxalash</button>
-            <a href="ariza-qoldrish.html" class="btn btn-primary btn-sm">Siz ham qo‘shiling</a>
-            <button type="button" class="btn btn-outline btn-sm" style="margin-left:auto;" onclick="BunyodkorApp.closeMemberModal()">Yopish</button>
-          </div>
-        </div>
-      </div>
-    `;
-    modal.classList.add('open');
-    document.body.style.overflow = 'hidden';
+    if (!id) return;
+    window.location.href = `profil.html?id=${encodeURIComponent(id)}`;
   }
 
   function closeMemberModal() {
@@ -803,21 +841,33 @@
     const wrap = document.getElementById('quotesContainer');
     if (!wrap) return;
 
-    const members = getStoredBunyodkorlar().filter(m => m.quote && m.quote.length >= 16);
-    const limit = options.limit || members.length;
+    const standaloneQuotes = getStoredQuotes().map(q => ({
+      id: q.id,
+      isStandalone: true,
+      name: q.author,
+      soha: q.role || 'Bunyodkor',
+      region: 'O‘zbekiston',
+      quote: q.text,
+      image: q.image || FALLBACK_IMG
+    }));
+    const memberQuotes = getStoredBunyodkorlar()
+      .filter(m => m.quote && m.quote.length >= 10)
+      .map(m => ({ ...m, isStandalone: false }));
+    const allQuotes = [...standaloneQuotes, ...memberQuotes];
+    const limit = options.limit || allQuotes.length;
     let activeCat = 'all';
 
     const render = () => {
       const list = activeCat === 'all'
-        ? members
-        : members.filter(m => (m.soha || '').toLowerCase() === activeCat.toLowerCase());
+        ? allQuotes
+        : allQuotes.filter(m => (m.soha || '').toLowerCase() === activeCat.toLowerCase());
       const slice = list.slice(0, limit);
       if (!slice.length) {
         wrap.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:var(--text-muted);padding:44px;border:1.5px dashed var(--border-strong);border-radius:var(--r-lg);background:var(--surface);">Hozircha iqtiboslar ro‘yxati bo‘sh.</div>`;
         return;
       }
       wrap.innerHTML = slice.map(m => `
-        <article class="quote-card" onclick="BunyodkorApp.openMemberModal('${escapeHtml(m.id)}')">
+        <article class="quote-card" ${m.isStandalone ? '' : `onclick="BunyodkorApp.openMemberModal('${escapeHtml(m.id)}')"`} style="${m.isStandalone ? 'cursor:default;' : ''}">
           <div>
             <div class="quote-mark">“</div>
             <p class="quote-text">${escapeHtml(m.quote)}</p>
@@ -826,7 +876,7 @@
             <img src="${escapeHtml(m.image || FALLBACK_IMG)}" alt="${escapeHtml(m.name)}" loading="lazy" onerror="this.src='${FALLBACK_IMG}'">
             <div>
               <div class="quote-author-name">${escapeHtml(m.name)}</div>
-              <div class="quote-author-soha">${escapeHtml(m.soha)} • ${escapeHtml(m.region || "O‘zbekiston")}</div>
+              <div class="quote-author-soha">${escapeHtml(m.soha)}${m.isStandalone ? '' : ' • ' + escapeHtml(m.region || "O‘zbekiston")}</div>
             </div>
           </div>
         </article>
@@ -930,17 +980,18 @@
       window.UzbEffects.initFairyLights();
       window.UzbEffects.updateThemeButtons(window.UzbEffects.getTheme());
     }
-    // Pull latest published members from cloud if connected
     syncMembersFromCloud().then(res => {
       if (res && res.mode === 'cloud' && typeof window._onCloudMembersSynced === 'function') {
         window._onCloudMembersSynced(res.items);
       }
     });
+    syncQuotesFromCloud();
   });
 
   window.BunyodkorApp = {
     REGIONS, CATEGORIES,
-    getStoredBunyodkorlar, saveBunyodkor, deleteBunyodkor,
+    getStoredBunyodkorlar, saveBunyodkor, updateBunyodkor, deleteBunyodkor,
+    getStoredQuotes, saveQuote, deleteQuote, syncQuotesFromCloud,
     getStoredApplications, saveApplication, updateApplicationStatus, approveAndPublishApplication,
     syncMembersFromCloud, syncApplicationsFromCloud, getAdminToken, setAdminToken,
     initDirectory, initQuotesPage, openMemberModal, closeMemberModal, openRandomMember,
