@@ -1,8 +1,19 @@
 {
   "outputDirectory": ".",
-  "cleanUrls": false,
+  "cleanUrls": true,
   "trailingSlash": false,
   "rewrites": [
+    { "source": "/bosh-sahifa", "destination": "/index.html" },
+    { "source": "/biz-haqimizda", "destination": "/biz_haqimizda.html" },
+    { "source": "/yoshlarimiz", "destination": "/bunyodkorlar_sahifasi.html" },
+    { "source": "/iqtiboslar", "destination": "/iqtiboslar_sahifasi.html" },
+    { "source": "/ariza", "destination": "/ariza-qoldrish.html" },
+    { "source": "/jurnal", "destination": "/page133818413.html" },
+    { "source": "/tavsiyalar", "destination": "/page132773663.html" },
+    { "source": "/oferta", "destination": "/page134230603.html" },
+    { "source": "/ogohlik", "destination": "/page154959573.html" },
+    { "source": "/profil", "destination": "/profil.html" },
+    { "source": "/boshqaruv", "destination": "/admin.html" },
     { "source": "/sitemap.xml", "destination": "/api/sitemap" },
     { "source": "/bunyodkor/:id", "destination": "/api/profile?id=:id" }
   ],

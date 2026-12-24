@@ -22,28 +22,28 @@
     const q = (input || '').toLowerCase();
 
     if (q.includes('ariza') || q.includes('qo‘shil') || q.includes("qo'shil") || q.includes('topshir') || q.includes('ro‘yxat')) {
-      return "Ariza topshirish juda oson:\n1) Yuqoridagi “Ariza qoldirish” sahifasiga (ariza-qoldrish.html) o‘ting.\n2) Ism-familiya (lotin alifbosida), telefon raqami, Telegram username, jinsingiz va yoshingizni kiriting.\n3) Yuborish tugmasini bosing — arizangiz to‘g‘ridan-to‘g‘ri admin panelga tushadi va Telegram orqali siz bilan bog‘lanamiz!";
+      return "Ariza topshirish juda oson:\n1) Yuqoridagi “Ariza qoldirish” tugmasini bosing.\n2) Ism-familiya (lotin alifbosida), viloyat, yo‘nalish, telefon raqami va Telegram nomingizni kiriting.\n3) Yuborish tugmasini bosing — tahririyatimiz arizangizni ko‘rib chiqib, Telegram orqali siz bilan bog‘lanadi.";
     }
     if (q.includes('haqida') || q.includes('nima') || q.includes('platforma') || q.includes('maqsad')) {
       return "«Uchinchi Renessans bunyodkorlari» ensiklopediyasi (bunyodkorlar.uz) — O‘zbekistonning iqtidorli, izlanuvchan va faol yoshlarining hayoti, ta’limi, loyihalari hamda yutuqlarini yoritib boruvchi zamonaviy onlayn ensiklopediya.\n\n14–38 yoshdagi barcha faol yoshlar ariza topshirishi mumkin.";
     }
     if (q.includes('admin') || q.includes('bog‘lan') || q.includes("bog'lan") || q.includes('aloqa') || q.includes('telegram')) {
-      return "Admin bilan bog‘lanish:\n• Telegram admin: @Kordinator2026 (t.me/Kordinator2026)\n• Telegram: https://t.me/+55l1v9p7uVUwZjky\n• To‘lov kartasi: 9860 0121 1888 1445 (Musayev O., 50 000 so‘m)\n\nShuningdek, “Ariza qoldirish” sahifasi orqali ham murojaat qoldirishingiz mumkin.";
+      return "Admin bilan bog‘lanish:\n• Telegram admin: @Kordinator2026\n• Telegram: https://t.me/+55l1v9p7uVUwZjky\n• To‘lov kartasi: 9860 0121 1888 1445 (Musayev O., 50 000 so‘m)\n\nShuningdek, “Ariza qoldirish” bo‘limi orqali ham murojaat yuborishingiz mumkin.";
     }
-    if (q.includes('oferta') || q.includes('to‘lov') || q.includes("to'lov") || q.includes('narx') || q.includes('badal') || q.includes('pul')) {
-      return "Ommaviy oferta shartlari:\n• Yillik badal: 50 000 so‘m (10 kalendar kuni ichida bo‘lib to‘lash imkoniyati bor).\n• Maqola kelishuvdan keyingi ish kunida e’lon qilinadi.\n• 7 kun ichida barcha tahrirlar bepul.\nBatafsil ma’lumot “Ommaviy oferta” sahifasida joylashgan.";
+    if (q.includes('oferta') || q.includes('to‘lov') || q.includes("to'lov") || q.includes('narx') || q.includes('badal') || q.includes('pul') || q.includes('karta')) {
+      return "Ommaviy oferta va badal shartlari:\n• Yillik badal: 50 000 so‘m (10 kalendar kuni ichida bo‘lib to‘lash imkoniyati bor).\n• Karta raqami: 9860 0121 1888 1445 (Karta egasi: Musayev O.).\n• Maqola kelishuvdan keyingi ish kunida e’lon qilinadi va 7 kun ichida tahrirlar bepul.";
     }
     if (q.includes('medal') || q.includes('nishon') || q.includes('kelajak') || q.includes('tavsiya')) {
-      return "“Kelajak bunyodkori” ko‘krak nishoni 14–30 yoshli faol va iqtidorli yoshlarga beriladi.\n\n“Tavsiyalar” sahifamizda (page132773663.html) hujjatlar ro‘yxati, 6 qadamli tartib, ariza namunasi va amaliy misol to‘liq keltirilgan.";
+      return "“Kelajak bunyodkori” ko‘krak nishoni 14–30 yoshli faol va iqtidorli yoshlarga beriladi.\n\nYuqori menyudagi “Tavsiyalar” bo‘limida hujjatlar ro‘yxati, 6 qadamli tartib va ariza namunasi batafsil keltirilgan.";
     }
     if (q.includes('jurnal')) {
-      return "“Bunyodkorlar Online Jurnali” 1-soni chiqdi! Yuqori menyudagi “Jurnal” bo‘limiga o‘tib, tanlangan qahramonlar maqolalarini o‘qishingiz mumkin.";
+      return "“Bunyodkorlar Online Jurnali” 1-soni chiqdi! Yuqori menyudagi “Jurnal” bo‘limiga o‘tib, tanlangan yoshlar maqolalarini o‘qishingiz mumkin.";
     }
-    if (q.includes('salom') || q.includes('assalom') || q.includes('qalay')) {
-      return "Assalomu alaykum! Men Bunyodkor AI — «Uchinchi Renessans bunyodkorlari» (bunyodkorlar.uz) bo‘yicha yordamchingizman. Ariza topshirish, sayt haqida, ommaviy oferta yoki admin bilan bog‘lanish haqida bemalol so‘rashingiz mumkin.";
+    if (q.includes('salom') || q.includes('assalom') || q.includes('qalay') || q.includes('yaxshi')) {
+      return "Assalomu alaykum! Men Bunyodkor AI — «Uchinchi Renessans bunyodkorlari» ensiklopediyasi bo‘yicha yordamchingizman. Ariza topshirish, sayt haqida, to‘lov shartlari yoki admin bilan bog‘lanish bo‘yicha bemalol so‘rashingiz mumkin.";
     }
 
-    return "Savolingiz uchun rahmat! Quyidagi mavzulardan birini tanlashingiz yoki aniqroq yozishingiz mumkin:\n• Ariza qanday topshiriladi?\n• Sayt haqida\n• Ommaviy oferta va badal\n• Admin bilan bog‘lanish (@bunyodkor_admin)";
+    return "Savolingiz uchun rahmat! Quyidagi mavzulardan birini tanlang yoki qisqacha yozing:\n• Ariza qanday topshiriladi?\n• Sayt haqida\n• Ommaviy oferta va badal\n• Admin bilan bog‘lanish (@Kordinator2026)";
   }
 
   async function resolveReply(message) {

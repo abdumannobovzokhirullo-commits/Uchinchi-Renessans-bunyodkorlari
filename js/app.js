@@ -490,18 +490,27 @@
   // SHARED HEADER, MOBILE DRAWER, FOOTER
   // =========================================================================
   function getCurrentPage() {
-    return (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
+    const p = (window.location.pathname || '/').replace(/\/+$/, '').toLowerCase();
+    if (!p || p === '/' || p === '/index.html' || p === '/bosh-sahifa') return '/bosh-sahifa';
+    if (p.includes('biz_haqimizda') || p === '/biz-haqimizda') return '/biz-haqimizda';
+    if (p.includes('bunyodkorlar_sahifasi') || p === '/yoshlarimiz') return '/yoshlarimiz';
+    if (p.includes('iqtiboslar_sahifasi') || p === '/iqtiboslar') return '/iqtiboslar';
+    if (p.includes('page133818413') || p === '/jurnal') return '/jurnal';
+    if (p.includes('page132773663') || p === '/tavsiyalar') return '/tavsiyalar';
+    if (p.includes('ariza-qoldrish') || p === '/ariza') return '/ariza';
+    if (p.includes('page134230603') || p === '/oferta') return '/oferta';
+    return p;
   }
 
   function renderSharedChrome() {
     const current = getCurrentPage();
     const navItems = [
-      { href: 'index.html', label: 'Bosh sahifa' },
-      { href: 'biz_haqimizda.html', label: 'Biz haqimizda' },
-      { href: 'bunyodkorlar_sahifasi.html', label: 'Yoshlarimiz' },
-      { href: 'iqtiboslar_sahifasi.html', label: 'Iqtiboslar' },
-      { href: 'page133818413.html', label: 'Jurnal' },
-      { href: 'page132773663.html', label: 'Tavsiyalar' }
+      { href: '/bosh-sahifa', label: 'Bosh sahifa' },
+      { href: '/biz-haqimizda', label: 'Biz haqimizda' },
+      { href: '/yoshlarimiz', label: 'Yoshlarimiz' },
+      { href: '/iqtiboslar', label: 'Iqtiboslar' },
+      { href: '/jurnal', label: 'Jurnal' },
+      { href: '/tavsiyalar', label: 'Tavsiyalar' }
     ];
 
     const headerMount = document.getElementById('siteHeaderMount');
@@ -509,7 +518,7 @@
       headerMount.innerHTML = `
         <header class="site-header" id="mainHeader">
           <div class="container header-inner">
-            <a href="index.html" class="brand-lockup">
+            <a href="/bosh-sahifa" class="brand-lockup">
               <div class="brand-mark"><img src="images/renessans-logo.png" alt="Uchinchi Renessans bunyodkorlari"></div>
               <div>
                 <span class="brand-name">UCHINCHI RENESSANS</span>
@@ -520,7 +529,7 @@
             <nav aria-label="Asosiy navigatsiya">
               <ul class="nav-links">
                 ${navItems.map(item => `
-                  <li><a href="${item.href}" class="${current === item.href.toLowerCase() ? 'active' : ''}">${item.label}</a></li>
+                  <li><a href="${item.href}" class="${current === item.href ? 'active' : ''}">${item.label}</a></li>
                 `).join('')}
               </ul>
             </nav>
@@ -529,7 +538,7 @@
               <button class="theme-icon-btn" type="button" data-theme-toggle aria-pressed="false" onclick="window.UzbEffects && window.UzbEffects.toggleTheme(event)" title="Tungi rejim">
                 <span class="theme-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></span>
               </button>
-              <a href="ariza-qoldrish.html" class="btn btn-primary btn-sm">Ariza qoldirish</a>
+              <a href="/ariza" class="btn btn-primary btn-sm">Ariza qoldirish</a>
               <button class="burger-btn" type="button" onclick="BunyodkorApp.toggleDrawer(true)" aria-label="Menyu">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
               </button>
@@ -539,12 +548,12 @@
         <div class="top-banner">
           <span class="top-banner-pill">bunyodkorlar.uz</span>
           <span>«Uchinchi Renessans bunyodkorlari» ensiklopediyasi — Online Jurnal 1-soni chiqdi!</span>
-          <a href="page133818413.html">Jurnalni o‘qish &rarr;</a>
+          <a href="/jurnal">Jurnalni o‘qish &rarr;</a>
         </div>
 
         <div class="mobile-drawer" id="mobileDrawer">
           <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:18px;border-bottom:1px solid var(--border);">
-            <a href="index.html" class="brand-lockup">
+            <a href="/bosh-sahifa" class="brand-lockup">
               <div class="brand-mark"><img src="images/renessans-logo.png" alt="Logo"></div>
               <div>
                 <span class="brand-name">UCHINCHI RENESSANS</span>
@@ -555,10 +564,10 @@
           </div>
           <div class="mobile-drawer-links">
             ${navItems.map(item => `
-              <a href="${item.href}" class="${current === item.href.toLowerCase() ? 'active' : ''}">${item.label} <span>&rarr;</span></a>
+              <a href="${item.href}" class="${current === item.href ? 'active' : ''}">${item.label} <span>&rarr;</span></a>
             `).join('')}
-            <a href="ariza-qoldrish.html" style="color:var(--blue-500);">Ariza qoldirish <span>&rarr;</span></a>
-            <a href="page134230603.html">Ommaviy oferta <span>&rarr;</span></a>
+            <a href="/ariza" style="color:var(--blue-500);">Ariza qoldirish <span>&rarr;</span></a>
+            <a href="/oferta">Ommaviy oferta <span>&rarr;</span></a>
           </div>
           <div style="margin-top:auto;padding-top:20px;border-top:1px solid var(--border);display:flex;justify-content:center;">
             <button class="theme-icon-btn" style="width:48px;height:48px;" type="button" data-theme-toggle onclick="window.UzbEffects && window.UzbEffects.toggleTheme(event)" title="Rejimni almashtirish">
@@ -595,21 +604,21 @@
               <div>
                 <div class="footer-col-title">Tezkor sahifalar</div>
                 <ul class="footer-links">
-                  <li><a href="index.html">Bosh sahifa</a></li>
-                  <li><a href="biz_haqimizda.html">Biz haqimizda</a></li>
-                  <li><a href="bunyodkorlar_sahifasi.html">Yoshlarimiz</a></li>
-                  <li><a href="iqtiboslar_sahifasi.html">Yoshlarimiz iqtiboslari</a></li>
-                  <li><a href="page133818413.html">Online Jurnal (1-son)</a></li>
+                  <li><a href="/bosh-sahifa">Bosh sahifa</a></li>
+                  <li><a href="/biz-haqimizda">Biz haqimizda</a></li>
+                  <li><a href="/yoshlarimiz">Yoshlarimiz</a></li>
+                  <li><a href="/iqtiboslar">Yoshlarimiz iqtiboslari</a></li>
+                  <li><a href="/jurnal">Online Jurnal (1-son)</a></li>
                 </ul>
               </div>
 
               <div>
                 <div class="footer-col-title">Hujjatlar va Ariza</div>
                 <ul class="footer-links">
-                  <li><a href="ariza-qoldrish.html">Ariza qoldirish</a></li>
-                  <li><a href="page134230603.html">Ommaviy oferta</a></li>
-                  <li><a href="page154959573.html">Firibgarlardan ogohlik</a></li>
-                  <li><a href="page132773663.html">Foydali tavsiyalar</a></li>
+                  <li><a href="/ariza">Ariza qoldirish</a></li>
+                  <li><a href="/oferta">Ommaviy oferta</a></li>
+                  <li><a href="/ogohlik">Firibgarlardan ogohlik</a></li>
+                  <li><a href="/tavsiyalar">Foydali tavsiyalar</a></li>
                 </ul>
               </div>
 
@@ -629,7 +638,7 @@
               <div><span id="secretAdminTrigger" style="cursor:default;user-select:none;">&copy; 2026</span> <strong>«Uchinchi Renessans bunyodkorlari» ensiklopediyasi</strong> (bunyodkorlar.uz). Barcha huquqlar himoyalangan.</div>
               <div style="display:flex;align-items:center;gap:12px;">
                 <a href="#top" style="color:var(--sky-400);font-weight:700;">Yuqoriga qaytish &uarr;</a>
-                <a href="admin.html" class="footer-admin-stealth" aria-label="Boshqaruv" title="Boshqaruv">
+                <a href="/boshqaruv" class="footer-admin-stealth" aria-label="Boshqaruv" title="Boshqaruv">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                 </a>
               </div>
@@ -737,7 +746,7 @@
   // =========================================================================
   function openMemberModal(id) {
     if (!id) return;
-    window.location.href = `profil.html?id=${encodeURIComponent(id)}`;
+    window.location.href = `/profil?id=${encodeURIComponent(id)}`;
   }
 
   function closeMemberModal() {
@@ -1053,6 +1062,23 @@
     }, { passive: true });
   }
 
+  function refreshPublicViewsAfterCloudSync() {
+    // Auto-refresh directory, category pills, quotes, and hero counts on EVERY page
+    if (document.getElementById('bunyodkorlarGrid')) {
+      initDirectory({ fullPage: dirState.isFullPage, initialLimit: dirState.limit || 12 });
+    }
+    if (document.getElementById('quotesContainer')) {
+      const isHome = document.getElementById('heroCinema') !== null;
+      initQuotesPage(isHome ? { limit: 3 } : {});
+    }
+    const mEl = document.getElementById('heroCountMembers');
+    if (mEl) mEl.textContent = getStoredBunyodkorlar().length;
+    const cEl = document.getElementById('heroCountSoha');
+    if (cEl) cEl.textContent = getCategories().filter(c => c.key !== 'all').length;
+    if (typeof window._onCloudMembersSynced === 'function') window._onCloudMembersSynced(getStoredBunyodkorlar());
+    if (typeof window._onCloudCategoriesSynced === 'function') window._onCloudCategoriesSynced();
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     renderSharedChrome();
     initSmartHeader();
@@ -1062,16 +1088,12 @@
       window.UzbEffects.initFairyLights();
       window.UzbEffects.updateThemeButtons(window.UzbEffects.getTheme());
     }
-    syncMembersFromCloud().then(res => {
-      if (res && res.mode === 'cloud' && typeof window._onCloudMembersSynced === 'function') {
-        window._onCloudMembersSynced(res.items);
-      }
-    });
-    syncQuotesFromCloud();
-    syncCategoriesFromCloud().then(() => {
-      if (typeof window._onCloudCategoriesSynced === 'function') {
-        window._onCloudCategoriesSynced();
-      }
+    Promise.all([
+      syncMembersFromCloud(),
+      syncQuotesFromCloud(),
+      syncCategoriesFromCloud()
+    ]).then(() => {
+      refreshPublicViewsAfterCloudSync();
     });
   });
 

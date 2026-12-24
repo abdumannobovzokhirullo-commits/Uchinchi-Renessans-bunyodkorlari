@@ -447,14 +447,36 @@
     }
 
     async function syncFromCloudNow() {
+      const localBefore = BunyodkorApp.getStoredBunyodkorlar();
       const [mRes, aRes] = await Promise.all([
         BunyodkorApp.syncMembersFromCloud(),
         BunyodkorApp.syncApplicationsFromCloud(),
         BunyodkorApp.syncQuotesFromCloud(),
         BunyodkorApp.syncCategoriesFromCloud()
       ]);
+
+      // Auto-upload any locally saved students that aren't in cloud Redis yet so ALL visitors see them!
+      const isCloud = (aRes && aRes.mode === 'cloud') || (mRes && mRes.mode === 'cloud');
+      if (isCloud && localBefore.length) {
+        const cloudIds = new Set((mRes.items || []).map(x => x.id));
+        const missing = localBefore.filter(x => x && x.id && !cloudIds.has(x.id));
+        const tok = BunyodkorApp.getAdminToken();
+        if (missing.length && tok) {
+          for (const item of missing) {
+            try {
+              await fetch('/api/members', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+                body: JSON.stringify({ member: item })
+              });
+            } catch (_) {}
+          }
+          await BunyodkorApp.syncMembersFromCloud();
+        }
+      }
+
       populateCatalogSelects();
-      updateCloudBanner((aRes && aRes.mode === 'cloud') || (mRes && mRes.mode === 'cloud') ? 'cloud' : 'local');
+      updateCloudBanner(isCloud ? 'cloud' : 'local');
       refreshAll();
     }
 
