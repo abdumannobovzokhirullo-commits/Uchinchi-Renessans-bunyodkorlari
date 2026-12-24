@@ -148,6 +148,7 @@
         <li><button data-tab-btn="addTab" onclick="openAddTab(true)"><span>Yangi O‘quvchi Qo‘shish</span></button></li>
         <li><button data-tab-btn="appsTab" onclick="switchTab('appsTab', this, 'Kelib Tushgan Arizalar')"><span>Kelib Tushgan Arizalar</span><span id="pendingAppsBadge" class="nav-badge" style="display:none;">0</span></button></li>
         <li><button data-tab-btn="quotesTab" onclick="switchTab('quotesTab', this, 'Iqtiboslar Boshqaruvi')"><span>Iqtiboslar</span></button></li>
+        <li><button data-tab-btn="categoriesTab" onclick="switchTab('categoriesTab', this, 'Yo‘nalishlar Katalogi')"><span>Yo‘nalishlar</span></button></li>
         <li><button data-tab-btn="statsTab" onclick="switchTab('statsTab', this, 'Viloyat va Soha Statistikasi')"><span>Umumiy Statistika</span></button></li>
         <li><button data-tab-btn="settingsTab" onclick="switchTab('settingsTab', this, 'Tizim Sozlamalari')"><span>Sozlamalar</span></button></li>
       </ul>
@@ -303,6 +304,28 @@
           </div>
         </div>
 
+        <!-- TAB 3C: CATEGORIES (YO'NALISHLAR) MANAGEMENT -->
+        <div id="categoriesTab" class="tab-pane">
+          <div class="split-grid split-grid--50" style="align-items:start;">
+            <div class="admin-panel">
+              <h3 style="font-family:var(--font-display);font-size:17px;margin-bottom:10px;color:var(--text);">Yangi Yo‘nalish Qo‘shish</h3>
+              <p style="font-size:13px;color:var(--text-muted);margin-bottom:18px;">Qo‘shilgan yo‘nalish avtomatik ravishda Admin panel, Ariza sahifasi va Bosh sahifadagi katalogda chiqadi.</p>
+              <form id="addCategoryForm" onsubmit="handleAddCategory(event)">
+                <div class="field-group">
+                  <label class="field-label" for="newCategoryName">Yo‘nalish nomi *</label>
+                  <input id="newCategoryName" type="text" maxlength="60" class="field-input" placeholder="Masalan: Tadbirkorlik, Muhandislik, Jurnalistika" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">+ Yo‘nalish Qo‘shish</button>
+              </form>
+            </div>
+
+            <div class="admin-panel">
+              <h3 style="font-family:var(--font-display);font-size:17px;margin-bottom:18px;color:var(--text);">Mavjud Yo‘nalishlar (<span id="categoriesTabCount">0</span>)</h3>
+              <div id="categoriesListContainer"></div>
+            </div>
+          </div>
+        </div>
+
         <!-- TAB 4: STATS -->
         <div id="statsTab" class="tab-pane">
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin-bottom:24px;">
@@ -375,8 +398,9 @@
     function populateCatalogSelects() {
       const regOpts = '<option value="">Barcha viloyatlar</option>' +
         BunyodkorApp.REGIONS.map(r => `<option value="${BunyodkorApp.escapeHtml(r)}">${BunyodkorApp.escapeHtml(r)}</option>`).join('');
+      const cats = BunyodkorApp.getCategories().filter(c => c.key !== 'all');
       const sohaOpts = '<option value="">Barcha yo‘nalishlar</option>' +
-        BunyodkorApp.CATEGORIES.filter(c => c.key !== 'all').map(c => `<option value="${BunyodkorApp.escapeHtml(c.key)}">${BunyodkorApp.escapeHtml(c.label)}</option>`).join('');
+        cats.map(c => `<option value="${BunyodkorApp.escapeHtml(c.key)}">${BunyodkorApp.escapeHtml(c.label)}</option>`).join('');
 
       document.getElementById('adminFilterRegion').innerHTML = regOpts;
       document.getElementById('adminFilterSoha').innerHTML = sohaOpts;
@@ -386,7 +410,7 @@
       document.getElementById('youthRegion').innerHTML =
         BunyodkorApp.REGIONS.map(r => `<option value="${BunyodkorApp.escapeHtml(r)}">${BunyodkorApp.escapeHtml(r)}</option>`).join('');
       document.getElementById('youthSoha').innerHTML =
-        BunyodkorApp.CATEGORIES.filter(c => c.key !== 'all').map(c => `<option value="${BunyodkorApp.escapeHtml(c.key)}">${BunyodkorApp.escapeHtml(c.label)}</option>`).join('');
+        cats.map(c => `<option value="${BunyodkorApp.escapeHtml(c.key)}">${BunyodkorApp.escapeHtml(c.label)}</option>`).join('');
     }
 
     function updateCloudBanner(mode) {
@@ -406,8 +430,10 @@
       const [mRes, aRes] = await Promise.all([
         BunyodkorApp.syncMembersFromCloud(),
         BunyodkorApp.syncApplicationsFromCloud(),
-        BunyodkorApp.syncQuotesFromCloud()
+        BunyodkorApp.syncQuotesFromCloud(),
+        BunyodkorApp.syncCategoriesFromCloud()
       ]);
+      populateCatalogSelects();
       updateCloudBanner((aRes && aRes.mode === 'cloud') || (mRes && mRes.mode === 'cloud') ? 'cloud' : 'local');
       refreshAll();
     }
@@ -585,7 +611,40 @@
       refreshMembersTable();
       refreshApplicationsTable();
       refreshQuotesTable();
+      refreshCategoriesTable();
       refreshStats();
+    }
+
+    function refreshCategoriesTable() {
+      const wrap = document.getElementById('categoriesListContainer');
+      if (!wrap) return;
+      const cats = BunyodkorApp.getCategories().filter(c => c.key !== 'all');
+      const cntEl = document.getElementById('categoriesTabCount');
+      if (cntEl) cntEl.textContent = cats.length;
+      wrap.innerHTML = cats.map(c => `
+        <div style="padding:11px 14px;border:1px solid var(--border);border-radius:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+          <strong style="font-size:14px;color:var(--text);">${BunyodkorApp.escapeHtml(c.label)}</strong>
+          ${c.custom
+            ? `<button class="btn-mini" style="background:var(--danger-bg);color:var(--rose-500);" onclick="if(confirm('Ushbu yo‘nalishni o‘chirishni tasdiqlaysizmi?')){BunyodkorApp.deleteCategory('${BunyodkorApp.escapeHtml(c.key)}'); populateCatalogSelects(); refreshAll(); BunyodkorApp.showToast('Yo‘nalish o‘chirildi!');}">O‘chirish</button>`
+            : '<span style="font-size:11.5px;color:var(--text-muted);font-family:var(--font-mono);">Asosiy</span>'}
+        </div>
+      `).join('');
+    }
+
+    function handleAddCategory(e) {
+      e.preventDefault();
+      const inp = document.getElementById('newCategoryName');
+      const name = inp.value.trim();
+      if (!name) return;
+      const added = BunyodkorApp.saveCategory(name);
+      if (!added) {
+        BunyodkorApp.showToast('Bu yo‘nalish allaqachon mavjud!');
+        return;
+      }
+      inp.value = '';
+      populateCatalogSelects();
+      refreshAll();
+      BunyodkorApp.showToast(`«${name}» yo‘nalishi qo‘shildi!`);
     }
 
     function refreshQuotesTable() {

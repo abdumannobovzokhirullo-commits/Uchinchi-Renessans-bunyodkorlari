@@ -78,7 +78,7 @@ module.exports = async function handler(req, res) {
       phone: sec.sanitizeText(body.phone, 40),
       telegram: sec.sanitizeText(body.telegram, 80),
       region: ALLOWED_REGIONS.has(rawRegion) ? rawRegion : 'Toshkent',
-      soha: ALLOWED_SOHA.has(rawSoha) ? rawSoha : "Ta'lim",
+      soha: rawSoha || "Ta'lim",
       gender: sec.sanitizeText(body.gender, 20) || '—',
       age: sec.sanitizeText(body.age, 20) || '—',
       promo: sec.sanitizeText(body.promo, 40).toUpperCase(),

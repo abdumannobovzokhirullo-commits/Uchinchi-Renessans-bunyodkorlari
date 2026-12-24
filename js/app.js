@@ -6,6 +6,7 @@
   const STORAGE_KEY_MEMBERS = 'bunyodkorlar_members';
   const STORAGE_KEY_APPS = 'bunyodkorlar_applications';
   const STORAGE_KEY_QUOTES = 'bunyodkorlar_quotes';
+  const STORAGE_KEY_CATS = 'bunyodkorlar_categories';
   const DATA_VERSION_KEY = 'bunyodkorlar_data_ver';
   const CURRENT_DATA_VER = 'v4-clean-empty';
   const FALLBACK_IMG = 'images/renessans-logo.png';
@@ -283,6 +284,80 @@
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
         body: JSON.stringify({ id })
       }).catch(() => {});
+    }
+  }
+
+  function getCustomCategories() {
+    const raw = localStorage.getItem(STORAGE_KEY_CATS);
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function getCategories() {
+    const base = [...CATEGORIES];
+    const seen = new Set(base.map(c => c.key.toLowerCase()));
+    getCustomCategories().forEach(c => {
+      if (c && c.key && !seen.has(String(c.key).toLowerCase())) {
+        seen.add(String(c.key).toLowerCase());
+        base.push({ key: c.key, label: c.label || c.key, custom: true });
+      }
+    });
+    return base;
+  }
+
+  function saveCategory(labelRaw) {
+    const label = sanitizeText(labelRaw, 60);
+    if (!label) return null;
+    const all = getCategories();
+    if (all.some(c => c.key.toLowerCase() === label.toLowerCase() || c.label.toLowerCase() === label.toLowerCase())) {
+      return null;
+    }
+    const item = { key: label, label, custom: true };
+    const custom = getCustomCategories();
+    custom.push(item);
+    localStorage.setItem(STORAGE_KEY_CATS, JSON.stringify(custom));
+    const tok = getAdminToken();
+    if (tok) {
+      fetch('/api/categories', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+        body: JSON.stringify({ category: item })
+      }).catch(() => {});
+    }
+    return item;
+  }
+
+  function deleteCategory(keyRaw) {
+    const key = String(keyRaw || '').toLowerCase();
+    const custom = getCustomCategories().filter(c => String(c.key || '').toLowerCase() !== key);
+    localStorage.setItem(STORAGE_KEY_CATS, JSON.stringify(custom));
+    const tok = getAdminToken();
+    if (tok) {
+      fetch('/api/categories', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+        body: JSON.stringify({ key: keyRaw })
+      }).catch(() => {});
+    }
+  }
+
+  async function syncCategoriesFromCloud() {
+    try {
+      const res = await fetch('/api/categories', { cache: 'no-store' });
+      if (!res.ok) return { mode: 'local', items: getCustomCategories() };
+      const data = await res.json();
+      if (data && data.mode === 'cloud' && Array.isArray(data.items)) {
+        localStorage.setItem(STORAGE_KEY_CATS, JSON.stringify(data.items));
+        return { mode: 'cloud', items: data.items };
+      }
+      return { mode: 'local', items: getCustomCategories() };
+    } catch (_) {
+      return { mode: 'local', items: getCustomCategories() };
     }
   }
 
@@ -707,7 +782,7 @@
     const pillsWrap = document.getElementById('categoryPills');
     if (pillsWrap) {
       if (urlCat) dirState.category = urlCat;
-      pillsWrap.innerHTML = CATEGORIES.map(cat => {
+      pillsWrap.innerHTML = getCategories().map(cat => {
         const count = cat.key === 'all'
           ? members.length
           : members.filter(m => (m.soha || '').toLowerCase() === cat.key.toLowerCase()).length;
@@ -999,10 +1074,15 @@
       }
     });
     syncQuotesFromCloud();
+    syncCategoriesFromCloud().then(() => {
+      if (typeof window._onCloudCategoriesSynced === 'function') {
+        window._onCloudCategoriesSynced();
+      }
+    });
   });
 
   window.BunyodkorApp = {
-    REGIONS, CATEGORIES,
+    REGIONS, CATEGORIES, getCategories, getCustomCategories, saveCategory, deleteCategory, syncCategoriesFromCloud,
     getStoredBunyodkorlar, saveBunyodkor, updateBunyodkor, deleteBunyodkor,
     getStoredQuotes, saveQuote, deleteQuote, syncQuotesFromCloud,
     getStoredApplications, saveApplication, updateApplicationStatus, deleteApplication, approveAndPublishApplication,

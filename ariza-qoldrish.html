@@ -232,18 +232,22 @@
   <script src="js/app.js"></script>
   <script src="js/bunyodkor-ai.js"></script>
   <script>
-    document.addEventListener('DOMContentLoaded', () => {
+    function populateArizaSelects() {
       const regSel = document.getElementById('arizaRegion');
       const sohaSel = document.getElementById('arizaSoha');
-      if (regSel && window.BunyodkorApp) {
+      if (regSel && window.BunyodkorApp && !regSel.options.length) {
         regSel.innerHTML = '<option value="">Viloyatni tanlang...</option>' +
           BunyodkorApp.REGIONS.map(r => `<option value="${BunyodkorApp.escapeHtml(r)}">${BunyodkorApp.escapeHtml(r)}</option>`).join('');
       }
       if (sohaSel && window.BunyodkorApp) {
+        const prev = sohaSel.value;
         sohaSel.innerHTML = '<option value="">Yo‘nalishni tanlang...</option>' +
-          BunyodkorApp.CATEGORIES.filter(c => c.key !== 'all').map(c => `<option value="${BunyodkorApp.escapeHtml(c.key)}">${BunyodkorApp.escapeHtml(c.label)}</option>`).join('');
+          BunyodkorApp.getCategories().filter(c => c.key !== 'all').map(c => `<option value="${BunyodkorApp.escapeHtml(c.key)}">${BunyodkorApp.escapeHtml(c.label)}</option>`).join('');
+        if (prev) sohaSel.value = prev;
       }
-    });
+    }
+    window._onCloudCategoriesSynced = populateArizaSelects;
+    document.addEventListener('DOMContentLoaded', populateArizaSelects);
 
     document.getElementById('arizaForm').addEventListener('submit', function (e) {
       e.preventDefault();
