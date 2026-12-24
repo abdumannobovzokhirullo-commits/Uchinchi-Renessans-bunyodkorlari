@@ -621,14 +621,19 @@
       const cats = BunyodkorApp.getCategories().filter(c => c.key !== 'all');
       const cntEl = document.getElementById('categoriesTabCount');
       if (cntEl) cntEl.textContent = cats.length;
-      wrap.innerHTML = cats.map(c => `
-        <div style="padding:11px 14px;border:1px solid var(--border);border-radius:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
-          <strong style="font-size:14px;color:var(--text);">${BunyodkorApp.escapeHtml(c.label)}</strong>
-          ${c.custom
-            ? `<button class="btn-mini" style="background:var(--danger-bg);color:var(--rose-500);" onclick="if(confirm('Ushbu yo‘nalishni o‘chirishni tasdiqlaysizmi?')){BunyodkorApp.deleteCategory('${BunyodkorApp.escapeHtml(c.key)}'); populateCatalogSelects(); refreshAll(); BunyodkorApp.showToast('Yo‘nalish o‘chirildi!');}">O‘chirish</button>`
-            : '<span style="font-size:11.5px;color:var(--text-muted);font-family:var(--font-mono);">Asosiy</span>'}
-        </div>
-      `).join('');
+      if (!cats.length) {
+        wrap.innerHTML = `<div class="empty-state-box">Hozircha yo‘nalishlar yo‘q. Chap tomondan yangi yo‘nalish qo‘shing.</div>`;
+        return;
+      }
+      wrap.innerHTML = cats.map(c => {
+        const safeKeyJs = String(c.key || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        return `
+          <div style="padding:11px 14px;border:1px solid var(--border);border-radius:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <strong style="font-size:14px;color:var(--text);">${BunyodkorApp.escapeHtml(c.label)}</strong>
+            <button class="btn-mini" style="background:var(--danger-bg);color:var(--rose-500);" onclick="if(confirm('Ushbu yo‘nalishni o‘chirishni tasdiqlaysizmi?')){BunyodkorApp.deleteCategory('${safeKeyJs}'); populateCatalogSelects(); refreshAll(); BunyodkorApp.showToast('Yo‘nalish o‘chirildi!');}">O‘chirish</button>
+          </div>
+        `;
+      }).join('');
     }
 
     function handleAddCategory(e) {

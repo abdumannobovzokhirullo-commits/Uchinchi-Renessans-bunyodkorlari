@@ -2,16 +2,33 @@ const sec = require('./_security');
 
 const KEY_CATS = 'bunyodkor:categories';
 
+const DEFAULT_CATEGORIES = [
+  { key: "Ta'lim", label: "Ta’lim" },
+  { key: 'IT', label: 'IT va Startap' },
+  { key: 'Sport', label: 'Sport' },
+  { key: 'Valantyorlik', label: 'Volontyorlik' },
+  { key: 'Siyosat', label: 'Siyosat' },
+  { key: 'OAV', label: 'OAV va Media' },
+  { key: 'Tibbiyot', label: 'Tibbiyot' },
+  { key: 'Huquq', label: 'Huquq' },
+  { key: "San'at", label: "San’at" },
+  { key: 'Tashkilot', label: 'Tashkilot' },
+  { key: 'Harbiy', label: 'Harbiy' }
+];
+
 module.exports = async function handler(req, res) {
   sec.setSecurityHeaders(res);
   const cfg = sec.getRedisConfig();
 
   if (req.method === 'GET') {
-    if (!cfg) return res.status(200).json({ ok: true, mode: 'local', items: [] });
+    if (!cfg) return res.status(200).json({ ok: true, mode: 'local', initialized: false, items: [] });
     try {
       const raw = await sec.redisCmd(cfg, ['GET', KEY_CATS]);
-      const items = raw ? JSON.parse(raw) : [];
-      return res.status(200).json({ ok: true, mode: 'cloud', items: Array.isArray(items) ? items : [] });
+      if (raw === null || raw === undefined) {
+        return res.status(200).json({ ok: true, mode: 'cloud', initialized: false, items: DEFAULT_CATEGORIES });
+      }
+      const items = JSON.parse(raw);
+      return res.status(200).json({ ok: true, mode: 'cloud', initialized: true, items: Array.isArray(items) ? items : [] });
     } catch (_) {
       return res.status(500).json({ ok: false, error: 'Storage read error' });
     }
@@ -25,15 +42,15 @@ module.exports = async function handler(req, res) {
 
     let body;
     try {
-      body = sec.parseBodySafe(req, 4096);
+      body = sec.parseBodySafe(req, 8192);
     } catch (_) {
       return res.status(400).json({ ok: false, error: 'Noto‘g‘ri so‘rov' });
     }
 
     try {
       const raw = await sec.redisCmd(cfg, ['GET', KEY_CATS]);
-      let arr = raw ? JSON.parse(raw) : [];
-      if (!Array.isArray(arr)) arr = [];
+      let arr = (raw === null || raw === undefined) ? [...DEFAULT_CATEGORIES] : JSON.parse(raw);
+      if (!Array.isArray(arr)) arr = [...DEFAULT_CATEGORIES];
 
       if (req.method === 'DELETE') {
         const key = sec.sanitizeText(body.key, 60).toLowerCase();
@@ -42,7 +59,7 @@ module.exports = async function handler(req, res) {
         const label = sec.sanitizeText(body.category.label || body.category.key, 60);
         const key = sec.sanitizeText(body.category.key || label, 60);
         if (label && !arr.some(c => String(c.key || '').toLowerCase() === key.toLowerCase())) {
-          arr.push({ key, label, custom: true });
+          arr.push({ key, label });
         }
       }
 

@@ -289,38 +289,31 @@
 
   function getCustomCategories() {
     const raw = localStorage.getItem(STORAGE_KEY_CATS);
-    if (!raw) return [];
+    if (raw === null) {
+      return CATEGORIES.filter(c => c.key !== 'all');
+    }
     try {
       const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : [];
+      return Array.isArray(parsed) ? parsed : CATEGORIES.filter(c => c.key !== 'all');
     } catch (_) {
-      return [];
+      return CATEGORIES.filter(c => c.key !== 'all');
     }
   }
 
   function getCategories() {
-    const base = [...CATEGORIES];
-    const seen = new Set(base.map(c => c.key.toLowerCase()));
-    getCustomCategories().forEach(c => {
-      if (c && c.key && !seen.has(String(c.key).toLowerCase())) {
-        seen.add(String(c.key).toLowerCase());
-        base.push({ key: c.key, label: c.label || c.key, custom: true });
-      }
-    });
-    return base;
+    return [{ key: 'all', label: 'Barchasi' }, ...getCustomCategories()];
   }
 
   function saveCategory(labelRaw) {
     const label = sanitizeText(labelRaw, 60);
     if (!label) return null;
-    const all = getCategories();
-    if (all.some(c => c.key.toLowerCase() === label.toLowerCase() || c.label.toLowerCase() === label.toLowerCase())) {
+    const list = getCustomCategories();
+    if (list.some(c => String(c.key || '').toLowerCase() === label.toLowerCase() || String(c.label || '').toLowerCase() === label.toLowerCase())) {
       return null;
     }
-    const item = { key: label, label, custom: true };
-    const custom = getCustomCategories();
-    custom.push(item);
-    localStorage.setItem(STORAGE_KEY_CATS, JSON.stringify(custom));
+    const item = { key: label, label };
+    list.push(item);
+    localStorage.setItem(STORAGE_KEY_CATS, JSON.stringify(list));
     const tok = getAdminToken();
     if (tok) {
       fetch('/api/categories', {
@@ -334,8 +327,8 @@
 
   function deleteCategory(keyRaw) {
     const key = String(keyRaw || '').toLowerCase();
-    const custom = getCustomCategories().filter(c => String(c.key || '').toLowerCase() !== key);
-    localStorage.setItem(STORAGE_KEY_CATS, JSON.stringify(custom));
+    const list = getCustomCategories().filter(c => String(c.key || '').toLowerCase() !== key);
+    localStorage.setItem(STORAGE_KEY_CATS, JSON.stringify(list));
     const tok = getAdminToken();
     if (tok) {
       fetch('/api/categories', {
@@ -352,8 +345,10 @@
       if (!res.ok) return { mode: 'local', items: getCustomCategories() };
       const data = await res.json();
       if (data && data.mode === 'cloud' && Array.isArray(data.items)) {
-        localStorage.setItem(STORAGE_KEY_CATS, JSON.stringify(data.items));
-        return { mode: 'cloud', items: data.items };
+        if (data.initialized || localStorage.getItem(STORAGE_KEY_CATS) === null) {
+          localStorage.setItem(STORAGE_KEY_CATS, JSON.stringify(data.items));
+        }
+        return { mode: 'cloud', items: getCustomCategories() };
       }
       return { mode: 'local', items: getCustomCategories() };
     } catch (_) {
