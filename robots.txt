@@ -1,7 +1,29 @@
 User-agent: *
 Allow: /
 Disallow: /admin.html
+Disallow: /boshqaruv
 Disallow: /api/auth
 Disallow: /api/applications
+
+User-agent: Googlebot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Yandex
+Allow: /
 
 Sitemap: https://bunyodkorlar.uz/sitemap.xml
