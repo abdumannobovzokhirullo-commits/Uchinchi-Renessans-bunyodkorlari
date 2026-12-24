@@ -676,6 +676,116 @@
   }
 
   // =========================================================================
+  // SMART UZBEK FUZZY & FULL-TEXT SEARCH (Latin + Cyrillic + Typo-Tolerant)
+  // =========================================================================
+  const CYR_MAP = {
+    'а':'a','б':'b','в':'v','г':'g','ғ':'g','д':'d','е':'e','ё':'yo','ж':'j','з':'z',
+    'и':'i','й':'y','к':'k','қ':'q','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r',
+    'с':'s','т':'t','у':'u','ў':'o','ф':'f','х':'x','ҳ':'h','ц':'s','ч':'ch','ш':'sh',
+    'щ':'sh','ъ':'','ы':'i','ь':'','э':'e','ю':'yu','я':'ya'
+  };
+
+  function normalizeSearchText(str) {
+    let s = String(str || '').toLowerCase();
+    let out = '';
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      out += CYR_MAP[ch] !== undefined ? CYR_MAP[ch] : ch;
+    }
+    return out
+      .replace(/[‘’`´ʼ']/g, '')
+      .replace(/h/g, 'x')
+      .replace(/k/g, 'q')
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function editDistance(a, b, maxDist) {
+    if (Math.abs(a.length - b.length) > maxDist) return maxDist + 1;
+    const prev = new Array(b.length + 1);
+    const curr = new Array(b.length + 1);
+    for (let j = 0; j <= b.length; j++) prev[j] = j;
+    for (let i = 1; i <= a.length; i++) {
+      curr[0] = i;
+      let rowMin = curr[0];
+      for (let j = 1; j <= b.length; j++) {
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+        if (curr[j] < rowMin) rowMin = curr[j];
+      }
+      if (rowMin > maxDist) return maxDist + 1;
+      for (let j = 0; j <= b.length; j++) prev[j] = curr[j];
+    }
+    return prev[b.length];
+  }
+
+  function getMemberSearchBlob(m) {
+    const bioStr = Array.isArray(m.bio) ? m.bio.map(b => b.p || b.h || '').join(' ') : String(m.bio || '');
+    const factsStr = Array.isArray(m.facts) ? m.facts.map(f => f.join(' ')).join(' ') : '';
+    const commonTags = 'bunyodkor yoshlar oquvchi talaba ensiklopediya renessans uchinchi renessans ozbekiston iqtidorli biografiya profil';
+    return normalizeSearchText([m.name, m.soha, m.region, m.shior, m.quote, bioStr, factsStr, commonTags].join(' '));
+  }
+
+  function scoreMemberMatch(m, rawQuery) {
+    const nq = normalizeSearchText(rawQuery);
+    if (!nq) return 1;
+    const tokens = nq.split(' ').filter(Boolean);
+    if (!tokens.length) return 1;
+
+    const nameNorm = normalizeSearchText(m.name);
+    const blob = getMemberSearchBlob(m);
+    const words = blob.split(' ').filter(w => w.length >= 2);
+    let score = 0;
+
+    for (let t = 0; t < tokens.length; t++) {
+      const tok = tokens[t];
+      if (nameNorm.includes(tok)) {
+        score += 10;
+        continue;
+      }
+      if (blob.includes(tok)) {
+        score += 5;
+        continue;
+      }
+      if (tok.length >= 3) {
+        const maxD = tok.length >= 7 ? 2 : 1;
+        let matched = false;
+        for (let i = 0; i < words.length; i++) {
+          const w = words[i];
+          if (w.startsWith(tok.slice(0, 3)) && w.length >= tok.length - 1) {
+            if (editDistance(tok, w.slice(0, tok.length + 1), maxD) <= maxD || editDistance(tok, w, maxD) <= maxD) {
+              matched = true;
+              break;
+            }
+          } else if (editDistance(tok, w, maxD) <= maxD) {
+            matched = true;
+            break;
+          }
+        }
+        if (matched) {
+          score += 2;
+          continue;
+        }
+      }
+      return 0;
+    }
+    return score;
+  }
+
+  function smartFilterMembers(members, rawQuery) {
+    const q = (rawQuery || '').trim();
+    if (!q) return members;
+    const scored = [];
+    for (let i = 0; i < members.length; i++) {
+      const s = scoreMemberMatch(members[i], q);
+      if (s > 0) scored.push({ m: members[i], s });
+    }
+    scored.sort((a, b) => b.s - a.s);
+    return scored.map(x => x.m);
+  }
+
+  // =========================================================================
   // GLOBAL SPOTLIGHT SEARCH (CTRL+K)
   // =========================================================================
   function openSpotlight(initialQuery) {
@@ -714,15 +824,8 @@
     const box = document.getElementById('spotlightResults');
     if (!box) return;
     const members = getStoredBunyodkorlar();
-    const q = (query || '').trim().toLowerCase();
-    const list = q
-      ? members.filter(m =>
-          (m.name || '').toLowerCase().includes(q) ||
-          (m.soha || '').toLowerCase().includes(q) ||
-          (m.region || '').toLowerCase().includes(q) ||
-          (m.shior || '').toLowerCase().includes(q)
-        ).slice(0, 14)
-      : members.slice(0, 8);
+    const q = (query || '').trim();
+    const list = q ? smartFilterMembers(members, q).slice(0, 18) : members.slice(0, 8);
 
     if (!list.length) {
       box.innerHTML = `<div style="padding:28px;text-align:center;color:var(--text-muted);">Hech narsa topilmadi. Boshqa so‘z bilan urinib ko‘ring.</div>`;
@@ -857,18 +960,12 @@
     if (!grid) return;
 
     const members = getStoredBunyodkorlar();
-    const q = dirState.query.toLowerCase();
-
-    const filtered = members.filter(m => {
+    const baseFiltered = members.filter(m => {
       const catOk = dirState.category === 'all' || (m.soha || '').toLowerCase() === dirState.category.toLowerCase();
       const regOk = dirState.region === 'all' || (m.region || '').toLowerCase() === dirState.region.toLowerCase();
-      const qOk = !q ||
-        (m.name || '').toLowerCase().includes(q) ||
-        (m.soha || '').toLowerCase().includes(q) ||
-        (m.shior || '').toLowerCase().includes(q) ||
-        (m.region || '').toLowerCase().includes(q);
-      return catOk && regOk && qOk;
+      return catOk && regOk;
     });
+    const filtered = dirState.query ? smartFilterMembers(baseFiltered, dirState.query) : baseFiltered;
 
     const counter = document.getElementById('resultsCounter');
     if (counter) {
@@ -1105,7 +1202,7 @@
     syncMembersFromCloud, syncApplicationsFromCloud, getAdminToken, setAdminToken,
     initDirectory, initQuotesPage, openMemberModal, closeMemberModal, openRandomMember,
     openSpotlight, closeSpotlight, toggleDrawer, toggleViewMode, loadMore,
-    showToast, copyToClipboard, subscribeNewsletter, escapeHtml, sanitizeText, sanitizeUrl
+    showToast, copyToClipboard, subscribeNewsletter, escapeHtml, sanitizeText, sanitizeUrl, smartFilterMembers
   };
   window.getStoredBunyodkorlar = getStoredBunyodkorlar;
   window.saveBunyodkor = saveBunyodkor;

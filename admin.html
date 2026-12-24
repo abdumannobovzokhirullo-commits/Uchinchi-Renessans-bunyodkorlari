@@ -783,12 +783,12 @@
         return;
       }
 
-      const filtered = all.filter(m => {
+      const baseFiltered = all.filter(m => {
         if (reg && (m.region || '') !== reg) return false;
         if (soha && (m.soha || '') !== soha) return false;
-        if (q && !(m.name || '').toLowerCase().includes(q) && !(m.soha || '').toLowerCase().includes(q)) return false;
         return true;
       });
+      const filtered = q ? BunyodkorApp.smartFilterMembers(baseFiltered, q) : baseFiltered;
 
       if (!filtered.length) {
         wrap.innerHTML = `<div class="empty-state-box">Tanlangan viloyat yoki yo‘nalish bo‘yicha o‘quvchi topilmadi.</div>`;

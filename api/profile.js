@@ -48,6 +48,15 @@ module.exports = async function handler(req, res) {
     .map(b => b.p || b.h || '').filter(Boolean).join(' ').slice(0, 300);
   const metaDesc = sec.escapeHtml(`${member.name} — ${member.region || "O‘zbekiston"}, ${member.soha || "Ta’lim"} yo‘nalishi bunyodkori. ${member.shior || bioPlain}`);
 
+  const altNames = Array.from(new Set([
+    member.name,
+    String(member.name || '').replace(/[‘’']/g, ''),
+    `${member.name} ${member.region || ''}`.trim(),
+    `${member.name} ${member.soha || ''}`.trim(),
+    `${member.name} bunyodkorlar`,
+    `${member.name} Uchinchi Renessans`
+  ].filter(Boolean)));
+
   const jsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -59,6 +68,7 @@ module.exports = async function handler(req, res) {
         mainEntity: {
           '@type': 'Person',
           name: member.name,
+          alternateName: altNames,
           description: member.shior || bioPlain || `${member.name} — O‘zbekistonning faol bunyodkor yoshlaridan biri.`,
           image: imgUrl,
           jobTitle: `${member.soha || "Ta’lim"} yo‘nalishi bunyodkori`,
