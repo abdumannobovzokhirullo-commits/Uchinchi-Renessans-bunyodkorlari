@@ -260,8 +260,7 @@
       ctx.textAlign = 'left';
       ctx.fillStyle = '#94A3B8';
       ctx.font = '500 18px monospace';
-      ctx.fillText(`Tartib raqami: № ${String(m.num || 1).padStart(3, '0')}`, 92, 700);
-      ctx.fillText(`Sana: ${m.date || new Date().toLocaleDateString('ru-RU')}`, 92, 732);
+      ctx.fillText(`Sana: ${m.date || new Date().toLocaleDateString('ru-RU')}`, 92, 718);
 
       ctx.textAlign = 'right';
       ctx.fillStyle = '#EBC46E';
@@ -303,7 +302,6 @@
       const origin = window.location.origin && window.location.origin.startsWith('http') ? window.location.origin : 'https://bunyodkorlar.uz';
       const shareUrl = `${origin}/profil.html?id=${encodeURIComponent(m.id)}`;
       const facts = [
-        ['Tartib raqami', '№ ' + String(m.num || 1).padStart(3, '0')],
         ['Yo‘nalish', m.soha || "Ta’lim"],
         ['Viloyat / Hudud', m.region || 'Toshkent'],
         ['E’lon sanasi', m.date || '2026'],
@@ -325,7 +323,6 @@
             <div class="profile-portrait-box">
               <img src="${BunyodkorApp.escapeHtml(m.image || 'images/renessans-logo.png')}" alt="${BunyodkorApp.escapeHtml(m.name)}" onerror="this.src='images/renessans-logo.png'">
               <div class="profile-portrait-badges">
-                <span class="card-num-badge" style="position:static;">№ ${String(m.num || 1).padStart(3, '0')}</span>
                 <span class="card-soha-badge" style="position:static;">${BunyodkorApp.escapeHtml(m.soha || "Ta’lim")}</span>
               </div>
             </div>

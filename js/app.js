@@ -883,7 +883,6 @@
           <article class="youth-card" id="member-${escapeHtml(m.id)}" onclick="BunyodkorApp.openMemberModal('${escapeHtml(m.id)}')">
             <div class="youth-card-media">
               <img src="${escapeHtml(m.image || FALLBACK_IMG)}" alt="${escapeHtml(m.name)}" loading="lazy" onerror="this.src='${FALLBACK_IMG}'">
-              <span class="card-num-badge">№ ${numStr}</span>
               <span class="card-soha-badge">${escapeHtml(m.soha)}</span>
               <span class="card-region-tag">● ${escapeHtml(m.region || "O‘zbekiston")}</span>
             </div>
