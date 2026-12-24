@@ -63,7 +63,7 @@
         <div class="hero-cinema-footer-inner" style="justify-content:center;">
           <div class="hero-inline-stats">
             <div class="hero-inline-stat"><strong id="heroCountMembers">0</strong><span>Bunyodkor</span></div>
-            <div class="hero-inline-stat"><strong>11</strong><span>Yo‘nalish</span></div>
+            <div class="hero-inline-stat"><strong id="heroCountSoha">0</strong><span>Yo‘nalish</span></div>
             <div class="hero-inline-stat"><strong>14</strong><span>Hudud</span></div>
           </div>
         </div>
@@ -306,8 +306,25 @@
     document.addEventListener('DOMContentLoaded', () => {
       if (window.UzbEffects) UzbEffects.initHeroCinema('heroCinema');
 
+      function updateHeroCounts() {
+        const members = BunyodkorApp.getStoredBunyodkorlar();
+        const catsCount = BunyodkorApp.getCategories().filter(c => c.key !== 'all').length;
+        const mEl = document.getElementById('heroCountMembers');
+        const cEl = document.getElementById('heroCountSoha');
+        if (mEl) mEl.textContent = members.length;
+        if (cEl) cEl.textContent = catsCount;
+      }
+      updateHeroCounts();
+      window._onCloudCategoriesSynced = function () {
+        updateHeroCounts();
+        BunyodkorApp.initDirectory({ fullPage: false, initialLimit: 12 });
+      };
+      window._onCloudMembersSynced = function () {
+        updateHeroCounts();
+        BunyodkorApp.initDirectory({ fullPage: false, initialLimit: 12 });
+      };
+
       const members = BunyodkorApp.getStoredBunyodkorlar();
-      document.getElementById('heroCountMembers').textContent = members.length;
 
       const ALL_REGIONS = [
         'Toshkent', 'Samarqand', 'Andijon', 'Farg‘ona', 'Namangan', 'Buxoro', 'Navoiy',
