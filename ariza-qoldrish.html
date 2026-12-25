@@ -9,7 +9,7 @@
   <link rel="canonical" href="https://bunyodkorlar.uz/ariza-qoldrish.html">
   <link rel="icon" type="image/png" href="images/renessans-logo.png">
   <script>(function(){var t=localStorage.getItem('uzb_theme')||'light';document.documentElement.setAttribute('data-theme',t);document.documentElement.classList.toggle('dark',t==='dark');})();</script>
-  <link rel="stylesheet" href="css/design-system.css?v=20261225">
+  <link rel="stylesheet" href="css/design-system.css?v=20261225b">
   <style>
     .ariza-contact-list {
       display: grid;
@@ -155,9 +155,10 @@
               <h2 style="font-family:var(--font-display);font-size:21px;color:var(--text);margin-top:10px;">Nomzod ma’lumotlari</h2>
             </div>
 
+            <div id="arizaError" style="display:none;background:var(--danger-bg);border:1.5px solid var(--danger-border);color:var(--rose-500);padding:13px 16px;border-radius:14px;font-size:13.5px;font-weight:600;margin-bottom:18px;"></div>
             <div id="arizaSuccess" class="success-box"></div>
 
-            <form id="arizaForm">
+            <form id="arizaForm" novalidate>
               <div class="field-group">
                 <label class="field-label" for="arizaName">Ism va Familiya *</label>
                 <span class="field-hint">O‘zbek lotin alifbosida to‘liq yozing</span>
@@ -215,7 +216,7 @@
                 Ariza yuborish orqali siz <a href="page134230603.html" style="color:var(--sky-500);text-decoration:underline;font-weight:700;">Ommaviy oferta</a> shartlari bilan tanishganingizni tasdiqlaysiz.
               </p>
 
-              <button type="submit" class="btn btn-primary" style="width:100%;padding:15px;">
+              <button id="arizaSubmitBtn" type="submit" class="btn btn-primary" style="width:100%;padding:15px;">
                 Arizani yuborish &rarr;
               </button>
             </form>
@@ -235,22 +236,29 @@
     function populateArizaSelects() {
       const regSel = document.getElementById('arizaRegion');
       const sohaSel = document.getElementById('arizaSoha');
-      if (regSel && window.BunyodkorApp && !regSel.options.length) {
+      if (regSel && window.BunyodkorApp && regSel.options.length <= 1) {
         regSel.innerHTML = '<option value="">Viloyatni tanlang...</option>' +
           BunyodkorApp.REGIONS.map(r => `<option value="${BunyodkorApp.escapeHtml(r)}">${BunyodkorApp.escapeHtml(r)}</option>`).join('');
       }
       if (sohaSel && window.BunyodkorApp) {
         const prev = sohaSel.value;
+        const cats = BunyodkorApp.getCategories().filter(c => c.key !== 'all');
+        const list = cats.length ? cats : [{ key: 'Boshqa', label: 'Boshqa' }];
         sohaSel.innerHTML = '<option value="">Yo‘nalishni tanlang...</option>' +
-          BunyodkorApp.getCategories().filter(c => c.key !== 'all').map(c => `<option value="${BunyodkorApp.escapeHtml(c.key)}">${BunyodkorApp.escapeHtml(c.label)}</option>`).join('');
+          list.map(c => `<option value="${BunyodkorApp.escapeHtml(c.key)}">${BunyodkorApp.escapeHtml(c.label)}</option>`).join('');
         if (prev) sohaSel.value = prev;
       }
     }
     window._onCloudCategoriesSynced = populateArizaSelects;
     document.addEventListener('DOMContentLoaded', populateArizaSelects);
 
-    document.getElementById('arizaForm').addEventListener('submit', function (e) {
+    document.getElementById('arizaForm').addEventListener('submit', async function (e) {
       e.preventDefault();
+      const errBox = document.getElementById('arizaError');
+      const box = document.getElementById('arizaSuccess');
+      const btn = document.getElementById('arizaSubmitBtn');
+      errBox.style.display = 'none';
+
       const name = document.getElementById('arizaName').value.trim();
       const region = document.getElementById('arizaRegion').value;
       const soha = document.getElementById('arizaSoha').value;
@@ -260,16 +268,64 @@
       const ageEl = document.querySelector('input[name="age"]:checked');
       const promo = document.getElementById('arizaPromo').value.trim().toUpperCase();
 
-      BunyodkorApp.saveApplication({
+      const missing = [];
+      if (!name) missing.push('Ism va Familiya');
+      if (!region) missing.push('Viloyat / Hudud');
+      if (!soha) missing.push('Yo‘nalish / Soha');
+      if (!phone) missing.push('Telefon raqam');
+      if (!telegram) missing.push('Telegram username yoki raqam');
+      if (!genderEl) missing.push('Jinsingiz');
+      if (!ageEl) missing.push('Yosh guruhingiz');
+
+      if (missing.length) {
+        errBox.textContent = 'Iltimos, quyidagi maydonlarni to‘ldiring: ' + missing.join(', ') + '.';
+        errBox.style.display = 'block';
+        errBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Yuborilmoqda...';
+      }
+
+      const payload = {
+        id: 'app-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
         name, region, soha, phone, telegram,
-        gender: genderEl ? genderEl.value : 'Keltirilmagan',
-        age: ageEl ? ageEl.value : '19-24',
+        gender: genderEl.value,
+        age: ageEl.value,
         promo,
         status: 'kutilmoqda',
         date: new Date().toLocaleDateString('ru-RU')
-      });
+      };
 
-      const box = document.getElementById('arizaSuccess');
+      // Save locally first so same-browser preview always works
+      try {
+        const existing = BunyodkorApp.getStoredApplications();
+        existing.unshift(payload);
+        localStorage.setItem('bunyodkorlar_applications', JSON.stringify(existing));
+      } catch (_) {}
+
+      // Send to Vercel Upstash Redis cloud API and wait for confirmation
+      try {
+        const res = await fetch('/api/applications', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok && res.status === 429) {
+          errBox.textContent = 'Juda ko‘p ariza yuborildi. Birozdan so‘ng qayta urinib ko‘ring.';
+          errBox.style.display = 'block';
+          if (btn) { btn.disabled = false; btn.innerHTML = 'Arizani yuborish &rarr;'; }
+          return;
+        }
+      } catch (_) {}
+
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = 'Arizani yuborish &rarr;';
+      }
+
       box.style.display = 'block';
       const tgText = encodeURIComponent(`Assalomu alaykum! Men ${name} (${region}, ${soha}). «Uchinchi Renessans bunyodkorlari» ensiklopediyasiga ariza yubordim.`);
       box.innerHTML = `
