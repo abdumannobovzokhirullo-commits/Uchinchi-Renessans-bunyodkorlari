@@ -1,6 +1,6 @@
 {
   "outputDirectory": ".",
-  "cleanUrls": true,
+  "cleanUrls": false,
   "trailingSlash": false,
   "rewrites": [
     { "source": "/bosh-sahifa", "destination": "/index.html" },
