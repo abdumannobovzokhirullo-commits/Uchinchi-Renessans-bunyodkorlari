@@ -138,7 +138,7 @@
 
   async function syncMembersFromCloud() {
     try {
-      const res = await fetch('/api/members', { cache: 'no-store' });
+      const res = await fetch('/api/members?_t=' + Date.now(), { cache: 'no-store' });
       if (!res.ok) return { mode: 'local', items: getStoredBunyodkorlar() };
       const data = await res.json();
       if (data && data.mode === 'cloud' && Array.isArray(data.items)) {
@@ -156,7 +156,7 @@
     const tok = token || getAdminToken();
     if (!tok) return { mode: 'local', items: getStoredApplications() };
     try {
-      const res = await fetch('/api/applications', {
+      const res = await fetch('/api/applications?_t=' + Date.now(), {
         headers: { Authorization: 'Bearer ' + tok },
         cache: 'no-store'
       });
@@ -341,7 +341,7 @@
 
   async function syncCategoriesFromCloud() {
     try {
-      const res = await fetch('/api/categories', { cache: 'no-store' });
+      const res = await fetch('/api/categories?_t=' + Date.now(), { cache: 'no-store' });
       if (!res.ok) return { mode: 'local', items: getCustomCategories() };
       const data = await res.json();
       if (data && data.mode === 'cloud' && Array.isArray(data.items)) {
@@ -358,7 +358,7 @@
 
   async function syncQuotesFromCloud() {
     try {
-      const res = await fetch('/api/quotes', { cache: 'no-store' });
+      const res = await fetch('/api/quotes?_t=' + Date.now(), { cache: 'no-store' });
       if (!res.ok) return { mode: 'local', items: getStoredQuotes() };
       const data = await res.json();
       if (data && data.mode === 'cloud' && Array.isArray(data.items)) {

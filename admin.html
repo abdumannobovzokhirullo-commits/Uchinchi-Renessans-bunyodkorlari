@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex, nofollow">
   <link rel="icon" type="image/png" href="images/renessans-logo.png">
   <script>(function(){var t=localStorage.getItem('uzb_theme')||'light';document.documentElement.setAttribute('data-theme',t);document.documentElement.classList.toggle('dark',t==='dark');})();</script>
-  <link rel="stylesheet" href="css/design-system.css">
+  <link rel="stylesheet" href="css/design-system.css?v=20261225">
   <style>
     .login-overlay {
       position: fixed; inset: 0; z-index: 999;
@@ -388,6 +388,7 @@
             </div>
 
             <div style="display:flex;gap:12px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="syncFromCloudNow(true)">Barchasini bulutga sinxronlash &#x21bb;</button>
               <button type="button" class="btn btn-outline btn-sm" onclick="exportMembersJson()">Ma’lumotlarni JSON yuklab olish</button>
               <button type="button" class="btn btn-sm" style="background:var(--danger-bg);color:var(--rose-500);border-color:var(--danger-border);" onclick="clearAllStudents()">Barcha o‘quvchilarni tozalash</button>
             </div>
@@ -397,9 +398,9 @@
     </main>
   </div>
 
-  <script src="js/data.js"></script>
-  <script src="js/effects.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/data.js?v=20261225"></script>
+  <script src="js/effects.js?v=20261225"></script>
+  <script src="js/app.js?v=20261225"></script>
   <script>
     let failedAttempts = 0;
     let lockedUntil = 0;
@@ -446,38 +447,54 @@
       }
     }
 
-    async function syncFromCloudNow() {
-      const localBefore = BunyodkorApp.getStoredBunyodkorlar();
-      const [mRes, aRes] = await Promise.all([
+    async function syncFromCloudNow(showFeedback) {
+      const localMembers = BunyodkorApp.getStoredBunyodkorlar();
+      const localQuotes = BunyodkorApp.getStoredQuotes();
+      const [mRes, aRes, qRes] = await Promise.all([
         BunyodkorApp.syncMembersFromCloud(),
         BunyodkorApp.syncApplicationsFromCloud(),
         BunyodkorApp.syncQuotesFromCloud(),
         BunyodkorApp.syncCategoriesFromCloud()
       ]);
 
-      // Auto-upload any locally saved students that aren't in cloud Redis yet so ALL visitors see them!
+      // Auto-upload any locally saved students & quotes that aren't in cloud Redis yet so ALL phones/tablets see them!
       const isCloud = (aRes && aRes.mode === 'cloud') || (mRes && mRes.mode === 'cloud');
-      if (isCloud && localBefore.length) {
-        const cloudIds = new Set((mRes.items || []).map(x => x.id));
-        const missing = localBefore.filter(x => x && x.id && !cloudIds.has(x.id));
-        const tok = BunyodkorApp.getAdminToken();
-        if (missing.length && tok) {
-          for (const item of missing) {
-            try {
-              await fetch('/api/members', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
-                body: JSON.stringify({ member: item })
-              });
-            } catch (_) {}
-          }
-          await BunyodkorApp.syncMembersFromCloud();
+      const tok = BunyodkorApp.getAdminToken();
+      if (isCloud && tok) {
+        const cloudMemberIds = new Set((mRes.items || []).map(x => x.id));
+        const missingMembers = localMembers.filter(x => x && x.id && !cloudMemberIds.has(x.id));
+        for (const item of missingMembers) {
+          try {
+            await fetch('/api/members', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+              body: JSON.stringify({ member: item })
+            });
+          } catch (_) {}
         }
+        const cloudQuoteIds = new Set((qRes && qRes.items ? qRes.items : []).map(x => x.id));
+        const missingQuotes = localQuotes.filter(x => x && x.id && !cloudQuoteIds.has(x.id));
+        for (const q of missingQuotes) {
+          try {
+            await fetch('/api/quotes', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+              body: JSON.stringify({ quote: q })
+            });
+          } catch (_) {}
+        }
+        if (missingMembers.length) await BunyodkorApp.syncMembersFromCloud();
+        if (missingQuotes.length) await BunyodkorApp.syncQuotesFromCloud();
       }
 
       populateCatalogSelects();
       updateCloudBanner(isCloud ? 'cloud' : 'local');
       refreshAll();
+      if (showFeedback) {
+        BunyodkorApp.showToast(isCloud
+          ? `Bulut bilan sinxronlandi (${BunyodkorApp.getStoredBunyodkorlar().length} ta o‘quvchi barcha qurilmalarda ko‘rinadi)!`
+          : 'Diqqat: Lokal rejim faol (Vercel Upstash Redis tekshiring).');
+      }
     }
 
     function unlockDashboard() {
