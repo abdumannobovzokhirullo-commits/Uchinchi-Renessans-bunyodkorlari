@@ -48,7 +48,7 @@ function signSessionToken(username) {
   const payload = Buffer.from(JSON.stringify({
     sub: String(username || 'Omadbek'),
     iat: Date.now(),
-    exp: Date.now() + 2 * 60 * 60 * 1000
+    exp: Date.now() + 24 * 60 * 60 * 1000
   })).toString('base64url');
   const sig = crypto.createHmac('sha256', SIGNING_SECRET).update(payload).digest('base64url');
   return `${payload}.${sig}`;
@@ -91,7 +91,7 @@ function sanitizeText(str, maxLen = 250) {
 }
 
 function sanitizeUrl(url, fallback = 'images/renessans-logo.png') {
-  if (typeof url === 'string' && /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(url.trim()) && url.length <= 250000) {
+  if (typeof url === 'string' && /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(url.trim()) && url.length <= 500000) {
     return url.trim();
   }
   const clean = sanitizeText(url, 400);

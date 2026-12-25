@@ -55,7 +55,7 @@
   }
 
   function sanitizeUrl(url, fallback = FALLBACK_IMG) {
-    if (typeof url === 'string' && /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(url.trim()) && url.length <= 260000) {
+    if (typeof url === 'string' && /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(url.trim()) && url.length <= 500000) {
       return url.trim();
     }
     const clean = sanitizeText(url, 400);
@@ -142,6 +142,11 @@
       if (!res.ok) return { mode: 'local', items: getStoredBunyodkorlar() };
       const data = await res.json();
       if (data && data.mode === 'cloud' && Array.isArray(data.items)) {
+        const local = getStoredBunyodkorlar();
+        // Never wipe locally-added admin items with an empty cloud array before admin auto-upload runs
+        if (data.items.length === 0 && local.length > 0 && getAdminToken()) {
+          return { mode: 'cloud', items: local };
+        }
         localStorage.setItem(STORAGE_KEY_MEMBERS, JSON.stringify(data.items));
         localStorage.setItem(DATA_VERSION_KEY, CURRENT_DATA_VER);
         return { mode: 'cloud', items: data.items };
@@ -203,6 +208,9 @@
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
         body: JSON.stringify({ member: enriched })
+      }).then(res => {
+        if (res.status === 401) showToast('Admin sessiyasi tugadi — qayta kirib sinxronlang!');
+        else if (!res.ok) showToast('Bulutga saqlashda xatolik — «Sinxronlash» tugmasini bosing!');
       }).catch(() => {});
     }
     return enriched;

@@ -28,7 +28,7 @@ module.exports = async function handler(req, res) {
     }
     let body;
     try {
-      body = sec.parseBodySafe(req, 320000);
+      body = sec.parseBodySafe(req, 600000);
     } catch (_) {
       return res.status(400).json({ ok: false, error: 'Noto‘g‘ri so‘rov' });
     }
