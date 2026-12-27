@@ -2,11 +2,18 @@ const sec = require('./_security');
 
 const KEY_MEMBERS = 'bunyodkor:members';
 const KEY_QUOTES = 'bunyodkor:quotes';
-const BASE = 'https://bunyodkorlar.uz';
+
+function getBaseUrl(req) {
+  const host = (req.headers['x-forwarded-host'] || req.headers.host || 'bunyodkorlar.uz').split(',')[0].trim();
+  const proto = (req.headers['x-forwarded-proto'] || 'https').split(',')[0].trim();
+  return `${proto}://${host}`;
+}
 
 module.exports = async function handler(req, res) {
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
   res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+
+  const BASE = getBaseUrl(req);
 
   let members = [];
   let quotes = [];
@@ -54,7 +61,8 @@ module.exports = async function handler(req, res) {
         ? m.bio.map(b => b.p || b.h || '').filter(Boolean).join(' ')
         : String(m.shior || '');
       lines.push(`### ${m.name}`);
-      lines.push(`- Profil havolasi: ${BASE}/bunyodkor/${encodeURIComponent(m.id)}`);
+      lines.push(`- Rasmiy profil sahifasi: ${BASE}/bunyodkor/${encodeURIComponent(m.id)}`);
+      lines.push(`- Rasmiy portret rasmi: ${BASE}/rasm/${encodeURIComponent(m.id)}.jpg`);
       lines.push(`- Viloyat / Hudud: ${m.region || "O‘zbekiston"}`);
       lines.push(`- Yo‘nalish: ${m.soha || "Ta’lim"}`);
       if (m.shior) lines.push(`- Qisqacha: ${m.shior}`);

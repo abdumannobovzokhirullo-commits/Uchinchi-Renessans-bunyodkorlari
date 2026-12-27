@@ -16,7 +16,8 @@
     { "source": "/boshqaruv", "destination": "/admin.html" },
     { "source": "/sitemap.xml", "destination": "/api/sitemap" },
     { "source": "/llms.txt", "destination": "/api/llms" },
-    { "source": "/bunyodkor/:id", "destination": "/api/profile?id=:id" }
+    { "source": "/bunyodkor/:id", "destination": "/api/profile?id=:id" },
+    { "source": "/rasm/:id", "destination": "/api/photo?id=:id" }
   ],
   "headers": [
     {
