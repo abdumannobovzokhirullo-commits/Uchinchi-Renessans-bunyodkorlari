@@ -274,6 +274,7 @@
                 <p style="font-size:12.5px;color:var(--text-muted);margin-top:3px;">“Ko‘rib chiqish” tugmasini bossangiz, nomzod ma’lumotlari avtomatik «Yangi O‘quvchi Qo‘shish» bo‘limiga o‘tadi.</p>
               </div>
               <div class="admin-filter-row">
+                <input id="appsSearchInput" type="text" class="field-input" placeholder="Ism, telefon yoki Telegram qidirish..." oninput="refreshApplicationsTable()">
                 <select id="appsFilterRegion" class="field-input" onchange="refreshApplicationsTable()"></select>
                 <select id="appsFilterSoha" class="field-input" onchange="refreshApplicationsTable()"></select>
                 <button type="button" class="btn btn-outline btn-sm" onclick="syncFromCloudNow()">Yangilash &#x21bb;</button>
@@ -842,6 +843,7 @@
       const wrap = document.getElementById('applicationsContainer');
       const reg = document.getElementById('appsFilterRegion').value || '';
       const soha = document.getElementById('appsFilterSoha').value || '';
+      const qRaw = (document.getElementById('appsSearchInput') ? document.getElementById('appsSearchInput').value : '').trim();
       const apps = BunyodkorApp.getStoredApplications();
 
       const pendingCount = apps.filter(a => a.status === 'kutilmoqda').length;
@@ -866,14 +868,29 @@
         return;
       }
 
-      const filtered = apps.filter(a => {
+      const baseFiltered = apps.filter(a => {
         if (reg && (a.region || '') !== reg) return false;
         if (soha && (a.soha || '') !== soha) return false;
         return true;
       });
 
+      let filtered = baseFiltered;
+      if (qRaw) {
+        const qLow = qRaw.toLowerCase();
+        const fuzzyMatches = new Set(BunyodkorApp.smartFilterMembers(
+          baseFiltered.map(a => ({ ...a, shior: `${a.phone || ''} ${a.telegram || ''}` })),
+          qRaw
+        ).map(x => x.id));
+        filtered = baseFiltered.filter(a =>
+          fuzzyMatches.has(a.id) ||
+          (a.name || '').toLowerCase().includes(qLow) ||
+          (a.phone || '').toLowerCase().includes(qLow) ||
+          (a.telegram || '').toLowerCase().includes(qLow)
+        );
+      }
+
       if (!filtered.length) {
-        wrap.innerHTML = `<div class="empty-state-box">Tanlangan filtr bo‘yicha arizalar topilmadi.</div>`;
+        wrap.innerHTML = `<div class="empty-state-box">${qRaw ? `<strong>«${BunyodkorApp.escapeHtml(qRaw)}»</strong> bo‘yicha ariza topilmadi.` : 'Tanlangan filtr bo‘yicha arizalar topilmadi.'}</div>`;
         return;
       }
 
